@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% block title %}Login — Campus Lost &amp; Found{% endblock %}
+{% block page %}login{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <div class="auth-main">
+    <div class="auth-box">
+      <span class="eyebrow">Welcome back</span>
+      <h1 style="margin-top:12px">Log in to your account</h1>
+      <p class="lead">Use your student index number to see your reports, matches and private messages.</p>
+
+      <form class="auth-form" method="post" action="{{ url_for('auth.login') }}">
+        {{ csrf_field() }}
+        {% if next_url %}<input type="hidden" name="next" value="{{ next_url }}">{% endif %}
+        <div class="field">
+          <label for="index">Index number</label>
+          <div class="input-wrap">
+            <span data-icon="user"></span>
+            <input class="input" id="index" name="index_number" type="text" placeholder="UEB/CS/22/0147"
+                   autocomplete="username" required autofocus>
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="password">Password</label>
+          <div class="input-wrap">
+            <span data-icon="shield"></span>
+            <input class="input" id="password" name="password" type="password" placeholder="Enter your password"
+                   autocomplete="current-password" required>
+            <button class="input-action" type="button" data-toggle-password="password" aria-label="Show password"><span data-icon="eye"></span></button>
+          </div>
+        </div>
+
+        <div class="auth-row">
+          <label class="check"><input type="checkbox" name="remember" value="1" checked> Remember me</label>
+          <a href="{{ url_for('auth.forgot_password') }}" class="small" style="font-weight:600">Forgot password?</a>
+        </div>
+
+        <button class="btn btn--primary btn--block btn--lg" type="submit">Login</button>
+      </form>
+
+      <p class="auth-alt">New to Campus Lost &amp; Found? <a href="{{ url_for('auth.register') }}">Create an account</a></p>
+    </div>
+  </div>
+
+  <aside class="auth-side" aria-label="Why join">
+    <img src="{{ url_for('static', filename='img/hero.jpg') }}" alt="">
+    <span class="side-badge"><span data-icon="shield"></span> Verified student accounts</span>
+    <div>
+      <h2>Your next match may already be on campus.</h2>
+      <ul>
+        <li><span data-icon="check"></span> Real reports from registered students</li>
+        <li><span data-icon="check"></span> Direct, private messages</li>
+        <li><span data-icon="check"></span> Free for every student</li>
+      </ul>
+      <p class="quote">Sensitive details on ID cards, medical papers and bank cards are hidden from
+        other students by default.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

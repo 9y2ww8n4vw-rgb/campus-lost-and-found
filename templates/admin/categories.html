@@ -1,0 +1,54 @@
+{% extends "base.html" %}
+{% block title %}Containers — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Structure</span><h1>Item containers</h1><p>Containers stay visible even when they hold no reports. Deactivate a container to hide it from students.</p></div>
+  </div>
+
+  <div class="report-layout">
+    <div>
+      {% if rows %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Container</th><th>Item types</th><th>Reports</th><th>Privacy</th><th>State</th><th></th></tr></thead>
+            <tbody>
+              {% for category in rows %}
+                {% set count = counts.get(category.id, {}) %}
+                <tr>
+                  <td><span class="table-icon" data-icon="{{ category.icon }}"></span><a href="{{ url_for('admin.category', category_id=category.id) }}">{{ category.name }}</a><span class="cell-sub">{{ category.slug }}</span></td>
+                  <td>{{ category.item_types|length }}</td>
+                  <td>{{ count.get('total', 0) }} <span class="cell-sub">{{ count.get('open', 0) }} open</span></td>
+                  <td>{% if category.is_sensitive %}<span class="badge badge--recovered">Protected</span>{% else %}<span class="badge">Public</span>{% endif %}</td>
+                  <td>{% if category.is_active %}<span class="badge badge--dot">Active</span>{% else %}<span class="badge">Hidden</span>{% endif %}</td>
+                  <td><a class="btn btn--ghost btn--sm" href="{{ url_for('admin.category', category_id=category.id) }}">Edit</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <div class="empty"><h3>No containers</h3><p>Create the first container with the form on this page.</p></div>
+      {% endif %}
+    </div>
+
+    <aside class="stack">
+      <form class="form-card" method="post">
+        {{ csrf_field() }}
+        <div class="form-card__head"><h2>New container</h2><p>Add a container and its item types.</p></div>
+        <div class="form-grid">
+          <div class="field"><label for="catName">Name</label><input class="input" id="catName" name="name" maxlength="80" required></div>
+          <div class="field"><label for="catSlug">Short code</label><input class="input" id="catSlug" name="slug" maxlength="60" placeholder="e.g. lab-equipment" required><span class="field-hint">Lowercase letters, numbers and dashes.</span></div>
+          <div class="field"><label for="catIcon">Icon name</label><input class="input" id="catIcon" name="icon" maxlength="30" placeholder="box"><span class="field-hint">Examples: laptop, bag, file, key, heart, wallet, trophy, shirt, box.</span></div>
+          <div class="field"><label for="catDescription">Description</label><textarea class="textarea" id="catDescription" name="description" maxlength="240" style="min-height:90px"></textarea></div>
+          <label class="check"><input type="checkbox" name="is_sensitive" value="1"> Hide details from other students</label>
+          <button class="btn btn--primary btn--block" type="submit">Create container</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}

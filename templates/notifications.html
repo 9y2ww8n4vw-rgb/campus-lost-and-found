@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% block title %}Notifications — Campus Lost &amp; Found{% endblock %}
+{% block page %}notifications{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="page-head__row">
+      <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+          <span data-icon="chevron-right"></span>
+          <span aria-current="page">Notifications</span>
+        </nav>
+        <h1>Notifications</h1>
+        <p>New messages, claim updates, responses and possible matches.</p>
+      </div>
+      {% if items %}
+        <form method="post" action="{{ url_for('messages.read_all') }}">
+          {{ csrf_field() }}
+          <button class="btn btn--outline" type="submit">Mark all as read</button>
+        </form>
+      {% endif %}
+    </div>
+  </div>
+</section>
+
+<section class="container results">
+  {% if items %}
+    <div class="notification-list">
+      {% for item in items %}
+        <a class="notification {{ 'is-unread' if not item.is_read }}" href="{{ url_for('messages.notification_open', notification_id=item.id) }}">
+          <span class="icon-tile" data-icon="{{ 'message' if item.kind == 'message' else ('shield' if item.kind == 'claim' else ('sparkle' if item.kind == 'match' else 'bell')) }}"></span>
+          <div class="notification__body">
+            <strong>{{ item.title }}</strong>
+            <p>{{ item.body }}</p>
+            <time>{{ item.created_at|datetime_short }}</time>
+          </div>
+          {% if not item.is_read %}<span class="unread-dot" aria-label="Unread"></span>{% endif %}
+        </a>
+      {% endfor %}
+    </div>
+  {% else %}
+    {{ empty_state('No notifications yet', 'When a student messages you, claims your found item or reports a possible match, it appears here.', url_for('public.search'), 'Search reports', 'bell') }}
+  {% endif %}
+</section>
+{% endblock %}

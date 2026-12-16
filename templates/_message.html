@@ -1,0 +1,30 @@
+{% from "_macros.html" import avatar %}
+{% set mine = message.sender_id == me %}
+<div class="msg {{ 'msg--me' if mine }}{{ ' msg--deleted' if message.deleted_at }}"
+     data-message-id="{{ message.id }}"
+     data-author="{{ message.sender_id }}"
+     data-sender="{{ message.sender.first_name }}"
+     data-body="{{ message.body|e }}"
+     data-has-image="{{ '1' if message.image else '' }}"
+     data-image="{{ url_for('public.media', filename=message.image) if message.image else '' }}">
+  {% if not mine %}{{ avatar(other, 'sm') }}{% endif %}
+  <div class="msg__body">
+    {% if message.reply_to %}
+      <div class="msg__quote">
+        <strong>{{ 'You' if message.reply_to.sender_id == me else message.reply_to.sender.first_name }}</strong>
+        <span>{% if message.reply_to.deleted_at %}This message was deleted{% elif message.reply_to.body %}{{ message.reply_to.body }}{% else %}Photo{% endif %}</span>
+      </div>
+    {% endif %}
+    {% if message.deleted_at %}
+      <div class="msg__bubble msg__bubble--deleted">This message was deleted</div>
+    {% else %}
+      {% if message.image %}
+        <div class="msg__photo">
+          <img src="{{ url_for('public.media', filename=message.image) }}" alt="Photo sent by {{ message.sender.first_name }}">
+        </div>
+      {% endif %}
+      {% if message.body %}<div class="msg__bubble">{{ message.body }}</div>{% endif %}
+    {% endif %}
+    <time class="msg__time">{{ message.created_at|time_short }}{% if message.edited_at %} · edited{% endif %}</time>
+  </div>
+</div>

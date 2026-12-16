@@ -1,0 +1,74 @@
+{# Shared GET filter form. Expects: q, total, show_kind, filter_args, filter_categories, filter_types, filter_type #}
+<form class="filters-panel" method="get" action="{{ request.path }}" role="search" aria-label="Filter reports">
+  <div class="filters-panel__grid">
+    <div class="field">
+      <label for="filterQ">Search</label>
+      <input class="input" id="filterQ" type="search" name="q" value="{{ q }}" placeholder="Item, place, description…">
+    </div>
+    {% if show_kind %}
+      <div class="field">
+        <label for="filterKind">Report type</label>
+        <select class="select" id="filterKind" name="kind">
+          <option value="">Lost and found</option>
+          <option value="lost" {{ 'selected' if filter_args.get('kind') == 'lost' }}>Lost items</option>
+          <option value="found" {{ 'selected' if filter_args.get('kind') == 'found' }}>Found items</option>
+        </select>
+      </div>
+    {% endif %}
+    {% if filter_categories %}
+      <div class="field">
+        <label for="filterCategory">Container</label>
+        <select class="select" id="filterCategory" name="category">
+          <option value="">All containers</option>
+          {% for category in filter_categories %}
+            <option value="{{ category.slug }}" {{ 'selected' if filter_args.get('category') == category.slug }}>{{ category.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    {% if filter_types %}
+      <div class="field">
+        <label for="filterType">Item type</label>
+        <select class="select" id="filterType" name="type">
+          <option value="">All types</option>
+          {% for item_type in filter_types %}
+            <option value="{{ item_type.id }}" {{ 'selected' if filter_type == item_type.id|string }}>{{ item_type.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+    {% endif %}
+    <div class="field">
+      <label for="filterLocation">Location</label>
+      <input class="input" id="filterLocation" type="search" name="location" value="{{ filter_args.get('location', '') }}" placeholder="e.g. Balme Library">
+    </div>
+    <div class="field">
+      <label for="filterFrom">Date from</label>
+      <input class="input" id="filterFrom" type="date" name="date_from" value="{{ filter_args.get('date_from', '') }}">
+    </div>
+    <div class="field">
+      <label for="filterTo">Date to</label>
+      <input class="input" id="filterTo" type="date" name="date_to" value="{{ filter_args.get('date_to', '') }}">
+    </div>
+    <div class="field">
+      <label for="filterStatus">Status</label>
+      <select class="select" id="filterStatus" name="status">
+        <option value="open" {{ 'selected' if filter_args.get('status', 'open') == 'open' }}>Open reports</option>
+        <option value="recovered" {{ 'selected' if filter_args.get('status') == 'recovered' }}>Recovered</option>
+        <option value="all" {{ 'selected' if filter_args.get('status') == 'all' }}>All reports</option>
+      </select>
+    </div>
+    <div class="field">
+      <label for="filterSort">Sort</label>
+      <select class="select" id="filterSort" name="sort">
+        <option value="newest" {{ 'selected' if filter_args.get('sort', 'newest') == 'newest' }}>Newest first</option>
+        <option value="oldest" {{ 'selected' if filter_args.get('sort') == 'oldest' }}>Oldest first</option>
+        <option value="date" {{ 'selected' if filter_args.get('sort') == 'date' }}>Date of loss or find</option>
+      </select>
+    </div>
+  </div>
+  <div class="filters-panel__foot">
+    <button class="btn btn--primary" type="submit">Apply filters</button>
+    <a class="btn btn--ghost" href="{{ request.path }}">Clear</a>
+    <span class="result-count">{{ total }} report{{ '' if total == 1 else 's' }}</span>
+  </div>
+</form>

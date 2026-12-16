@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% from "_social.html" import post_card, side_nav with context %}
+{% block title %}My reports — Campus Lost &amp; Found{% endblock %}
+{% block page %}my-reports{% endblock %}
+
+{% block content %}
+<div class="container page-with-side">
+  <aside class="page-side">{{ side_nav(unread) }}</aside>
+  <div class="page-main">
+    <div class="page-title">
+      <div>
+        <h1>My reports</h1>
+        <p>Every lost and found post you published. Open a post to edit it, mark it recovered or delete it.</p>
+      </div>
+      <a class="btn btn--primary" href="{{ url_for('public.index') }}#create-post"><span data-icon="plus"></span> New post</a>
+    </div>
+    {% for report in reports %}
+      {{ post_card(report, public_report(report, current_user), comments.get(report.id, []), report.id in saved) }}
+    {% else %}
+      <div class="card card--pad">
+        {{ empty_state(
+          'You have not posted yet',
+          'Report a lost or found item. Your post appears in the feed and on your profile.',
+          url_for('public.index') + '#create-post', 'Create a post', 'plus'
+        ) }}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

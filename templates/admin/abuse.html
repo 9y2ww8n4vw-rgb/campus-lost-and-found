@@ -1,0 +1,71 @@
+{% extends "base.html" %}
+{% block title %}Moderation — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Safety</span><h1>Reported accounts and listings</h1><p>Review each report. Suspend an account or remove a listing only when the evidence supports it.</p></div>
+  </div>
+
+  <nav class="segmented" aria-label="Moderation status">
+    {% for value in ['open','actioned','dismissed'] %}
+      <a href="{{ url_for('admin.abuse', status=value) }}" class="{{ 'is-active' if status == value }}">{{ value|capitalize }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Reason</th><th>Reporter</th><th>Target</th><th>Details</th><th>When</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for row in rows %}
+            <tr>
+              <td><strong>{{ row.reason }}</strong><span class="cell-sub">{{ row.status|capitalize }}</span></td>
+              <td>{{ row.reporter.full_name }}<span class="cell-sub">{{ row.reporter.index_number }}</span></td>
+              <td>
+                {% if row.target_report %}
+                  <a href="{{ url_for('public.detail', report_id=row.target_report.id) }}">{{ row.target_report.title }}</a>
+                  <span class="cell-sub">Listing · {{ row.target_report.student.full_name }}</span>
+                {% elif row.target_student %}
+                  <a href="{{ url_for('public.student', student_id=row.target_student.id) }}">{{ row.target_student.full_name }}</a>
+                  <span class="cell-sub">Account</span>
+                {% else %}
+                  <span class="muted">Not available</span>
+                {% endif %}
+              </td>
+              <td>{{ row.details or '—' }}</td>
+              <td>{{ row.created_at|relative }}</td>
+              <td class="actions-cell">
+                {% if row.status == 'open' %}
+                  <form method="post" action="{{ url_for('admin.abuse_action', abuse_id=row.id) }}">{{ csrf_field() }}
+                    <input type="hidden" name="action" value="dismiss">
+                    <button class="btn btn--ghost btn--sm" type="submit">Dismiss</button>
+                  </form>
+                  {% if row.target_report %}
+                    <form method="post" action="{{ url_for('admin.abuse_action', abuse_id=row.id) }}">{{ csrf_field() }}
+                      <input type="hidden" name="action" value="remove_listing">
+                      <button class="btn btn--ghost btn--sm" type="submit" style="color:#9f1239">Remove listing</button>
+                    </form>
+                  {% endif %}
+                  {% if row.target_student or row.target_report %}
+                    <form method="post" action="{{ url_for('admin.abuse_action', abuse_id=row.id) }}" data-confirm="Suspend this account?">{{ csrf_field() }}
+                      <input type="hidden" name="action" value="suspend">
+                      <button class="btn btn--ghost btn--sm" type="submit" style="color:#9f1239">Suspend</button>
+                    </form>
+                  {% endif %}
+                {% else %}
+                  <span class="small muted">{{ row.status|capitalize }}</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><span class="icon-tile" data-icon="shield"></span><h3>No {{ status }} moderation reports</h3><p>Reports from students appear here for review.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

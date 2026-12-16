@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, item_card, status_badge %}
+{% set is_lost = report.kind == 'lost' %}
+{% block title %}{{ view.title }} — Campus Lost &amp; Found{% endblock %}
+{% block description %}{{ view.description[:150] }}{% endblock %}
+{% block page %}item{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb" style="padding-top:24px">
+    <a href="{{ url_for('public.index') }}">Home</a>
+    <span data-icon="chevron-right"></span>
+    <a href="{{ url_for('public.category', slug=report.category.slug) }}">{{ report.category.name }}</a>
+    <span data-icon="chevron-right"></span>
+    <span aria-current="page">{{ view.title }}</span>
+  </nav>
+
+  <div class="detail-grid">
+    <div class="detail-media">
+      {% if view.image %}
+        <img src="{{ url_for('public.media', filename=view.image) }}" alt="{{ view.title }}" data-zoom>
+      {% else %}
+        <div class="detail-media__private">
+          <span data-icon="shield"></span>
+          <strong>Photo kept private</strong>
+          <p class="small">This report contains a personal document. The photo is visible only to the reporter and administrators.</p>
+        </div>
+      {% endif %}
+      <span class="badge {{ 'badge--found' if not is_lost else 'badge--lost' }}" style="position:absolute;top:18px;left:18px">
+        {{ 'Found' if not is_lost else 'Lost' }}
+      </span>
+      {% if report.status == 'recovered' %}
+        <span class="badge badge--recovered" style="position:absolute;top:18px;right:18px">Recovered</span>
+      {% endif %}
+    </div>
+
+    <div class="detail-info">
+      <span class="item-cat">{{ report.category.name }}{% if report.item_type %} · {{ report.item_type.name }}{% endif %} · Report {{ report.ref }}</span>
+      <h1>{{ view.title }}</h1>
+      <div class="detail-badges">
+        {{ status_badge(report) }}
+        <span class="badge">{{ report.kind|capitalize }} report</span>
+        {% if view.sensitive_hidden %}<span class="badge badge--recovered"><span data-icon="shield"></span> Details protected</span>{% endif %}
+      </div>
+      <p class="desc">{{ view.description }}</p>
+
+      <ul class="spec-list">
+        <li><span class="icon-tile" data-icon="tag"></span><span class="k">Container</span><span class="v"><a href="{{ url_for('public.category', slug=report.category.slug) }}">{{ report.category.name }}</a></span></li>
+        <li><span class="icon-tile" data-icon="box"></span><span class="k">Item type</span><span class="v">{{ report.item_type.name if report.item_type else 'Not set' }}</span></li>
+        <li><span class="icon-tile" data-icon="pin"></span><span class="k">{{ 'Last known location' if is_lost else 'Found at' }}</span><span class="v">{{ view.location }}</span></li>
+        <li><span class="icon-tile" data-icon="calendar"></span><span class="k">{{ 'Date lost' if is_lost else 'Date found' }}</span><span class="v">{{ report.event_date|date_long }}</span></li>
+        <li><span class="icon-tile" data-icon="clock"></span><span class="k">Reported</span><span class="v">{{ report.created_at|datetime_short }}</span></li>
+        <li><span class="icon-tile" data-icon="shield"></span><span class="k">Status</span><span class="v">{{ 'Returned to owner' if report.status == 'recovered' else ('Still missing' if is_lost else 'Waiting for the owner') }}</span></li>
+      </ul>
+
+      <div class="reporter">
+        {{ avatar(report.student) }}
+        <div class="person">
+          <div>
+            <strong><a href="{{ url_for('public.student', student_id=report.student.id) }}">{{ report.student.full_name }}</a></strong>
+            <span>{{ 'Owner' if is_lost else 'Finder' }} · {{ report.student.programme }}</span>
+          </div>
+        </div>
+        <span class="badge badge--dot">Verified student</span>
+      </div>
+
+      <div class="post-actions post-actions--detail">
+        {% if current_user %}
+          <form method="post" action="{{ url_for('reports.save', report_id=report.id) }}">
+            {{ csrf_field() }}<input type="hidden" name="next" value="{{ request.path }}">
+            <button class="post-action {{ 'is-on' if saved }}" type="submit">
+              <span data-icon="bookmark"></span><span>{{ 'Saved' if saved else 'Save post' }}</span>
+            </button>
+          </form>
+        {% endif %}
+        <button class="post-action" type="button" data-share="{{ url_for('public.detail', report_id=report.id, _external=True) }}">
+          <span data-icon="share"></span><span>Share</span>
+        </button>
+        <a class="post-action" href="#comments"><span data-icon="message"></span><span>{{ comments|length }} comment{{ '' if comments|length == 1 else 's' }}</span></a>
+        <a class="post-action" href="#moderation"><span data-icon="shield"></span><span>Report</span></a>
+      </div>
+
+      <section class="detail-comments" id="comments" data-report-id="{{ report.id }}">
+        <h2>Comments <span class="small muted">{{ comments|length }}</span></h2>
+        {% for comment in comments %}
+          <div class="comment" data-comment-id="{{ comment.id }}">
+            <a class="comment__avatar" href="{{ url_for('public.student', student_id=comment.student.id) }}">{{ avatar(comment.student, 'sm') }}</a>
+            <div class="comment__bubble">
+              <div class="comment__top">
+                <a href="{{ url_for('public.student', student_id=comment.student.id) }}">{{ comment.student.full_name }}</a>
+                <time>{{ comment.created_at|relative }}</time>
+              </div>
+              <p>{{ comment.body }}</p>
+            </div>
+            {% if current_user and (current_user.id == comment.student_id or current_user.id == report.student_id or current_user.is_admin) %}
+              <form method="post" action="{{ url_for('reports.comment_delete', comment_id=comment.id) }}" class="comment__delete">
+                {{ csrf_field() }}
+                <button type="submit" aria-label="Delete comment"><span data-icon="trash"></span></button>
+              </form>
+            {% endif %}
+          </div>
+        {% else %}
+          <p class="small muted">No comments yet. Ask a question or share a detail that may help.</p>
+        {% endfor %}
+
+        {% if view.sensitive_hidden %}
+          <p class="small muted post__comments-closed"><span data-icon="shield"></span> Comments are closed on this protected report.</p>
+        {% elif current_user and can_comment %}
+          <form class="comment-form" method="post" action="{{ url_for('reports.comment', report_id=report.id) }}">
+            {{ csrf_field() }}
+            {{ avatar(current_user, 'sm') }}
+            <label class="sr-only" for="detailComment">Write a comment</label>
+            <input id="detailComment" name="body" type="text" maxlength="1000" placeholder="Write a comment…" required>
+            <button class="comment-form__send" type="submit" aria-label="Post comment"><span data-icon="send"></span></button>
+          </form>
+        {% elif not current_user %}
+          <a class="btn btn--outline" href="{{ url_for('auth.login', next=request.path) }}">Log in to comment</a>
+        {% endif %}
+      </section>
+
+      {% if view.sensitive_hidden %}
+        <div class="detail-note">
+          <span data-icon="shield"></span>
+          <span>This container holds personal documents. Details stay private. Message the reporter and describe
+            the item, including a detail that is not public, to prove it is yours.</span>
+        </div>
+      {% endif %}
+
+      {% if is_owner or (current_user and current_user.is_admin) %}
+        <div class="panel owner-panel">
+          <div class="panel__head"><h2>Owner tools</h2>{{ status_badge(report) }}</div>
+          {% if view.identifying_info %}
+            <div class="private-field">
+              <span class="field-label">Private identifying information</span>
+              <p>{{ view.identifying_info }}</p>
+            </div>
+          {% endif %}
+          {% if report.moderation_note %}
+            <p class="small" style="color:#9f1239">Moderation note: {{ report.moderation_note }}</p>
+          {% endif %}
+          <div class="detail-actions">
+            <a class="btn btn--outline" href="{{ url_for('reports.edit', report_id=report.id) }}">Edit report</a>
+            {% if report.status == 'open' %}
+              <form method="post" action="{{ url_for('reports.recover', report_id=report.id) }}">{{ csrf_field() }}
+                <button class="btn btn--soft" type="submit"><span data-icon="check"></span> Mark recovered</button>
+              </form>
+            {% endif %}
+            {% if current_user.is_admin %}
+              <form method="post" action="{{ url_for('admin.report_action', report_id=report.id) }}">
+                {{ csrf_field() }}
+                {% if report.status == 'removed' %}
+                  <input type="hidden" name="action" value="restore">
+                  <button class="btn btn--outline" type="submit">Restore listing</button>
+                {% else %}
+                  <input type="hidden" name="action" value="remove">
+                  <button class="btn btn--outline" type="submit">Remove listing</button>
+                {% endif %}
+              </form>
+            {% endif %}
+            <form method="post" action="{{ url_for('reports.delete', report_id=report.id) }}" data-confirm="Delete this report permanently?">
+              {{ csrf_field() }}
+              <button class="btn btn--ghost" type="submit" style="color:#9f1239">Delete</button>
+            </form>
+          </div>
+        </div>
+      {% else %}
+        <div class="detail-actions">
+          {% if not current_user %}
+            <a class="btn btn--primary btn--lg" href="{{ url_for('auth.login', next=request.path) }}"><span data-icon="message"></span> Log in to contact</a>
+          {% elif blocked %}
+            <div class="alert alert--error" style="width:100%"><span data-icon="shield"></span><p>You blocked this student. Unblock them on their profile to message again.</p></div>
+          {% else %}
+            {% if conversation %}
+              <a class="btn btn--primary btn--lg" href="{{ url_for('messages.conversation', conversation_id=conversation.id) }}"><span data-icon="message"></span> Open conversation</a>
+            {% endif %}
+            <details class="disclosure contact-disclosure" {% if not conversation %}open{% endif %}>
+              <summary class="btn btn--{{ 'outline' if conversation else 'primary' }} btn--lg">
+                <span data-icon="message"></span> {{ 'Message owner' if is_lost else 'Message finder' }}
+              </summary>
+              <form class="contact-form" method="post" action="{{ url_for('messages.start', report_id=report.id) }}">
+                {{ csrf_field() }}
+                <label class="sr-only" for="firstMessage">Your message</label>
+                <textarea class="textarea" id="firstMessage" name="body" rows="3" maxlength="2000"
+                          placeholder="Hello, I think I can help with this item. Can we check one detail?"></textarea>
+                <button class="btn btn--primary" type="submit"><span data-icon="send"></span> Send message</button>
+                <p class="small muted">Do not share your phone number until you trust the other student.</p>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+
+        {% if not is_lost and current_user and not current_user.is_admin and report.status == 'open' %}
+          <div class="claim-box" id="claim">
+            <h2>Is this yours?</h2>
+            {% if own_claim %}
+              <div class="alert alert--info"><span data-icon="shield"></span>
+                <p>Your claim was sent {{ own_claim.created_at|relative }} and is <strong>{{ own_claim.status }}</strong>.
+                   The finder will review your proof.</p>
+              </div>
+            {% else %}
+              <p class="small muted">Send proof of ownership. The finder reviews it and decides. The system never
+                 awards an item automatically.</p>
+              <form method="post" action="{{ url_for('reports.claim', report_id=report.id) }}">
+                {{ csrf_field() }}
+                <div class="field">
+                  <label for="proof">Proof of ownership</label>
+                  <textarea class="textarea" id="proof" name="proof" maxlength="1000" required
+                            placeholder="Describe a detail that is not in the photo, for example the lock screen, a sticker or what is inside."></textarea>
+                </div>
+                <button class="btn btn--primary" type="submit">Send claim</button>
+              </form>
+            {% endif %}
+          </div>
+        {% endif %}
+      {% endif %}
+
+      {% if claims %}
+        <section class="panel" id="claims" style="margin-top:18px">
+          <div class="panel__head"><h2>Ownership claims</h2><span class="badge">{{ claims|length }}</span></div>
+          <div class="claim-list">
+            {% for claim in claims %}
+              <article class="claim">
+                {{ avatar(claim.claimant, 'sm') }}
+                <div class="claim__body">
+                  <strong><a href="{{ url_for('public.student', student_id=claim.claimant.id) }}">{{ claim.claimant.full_name }}</a></strong>
+                  <span class="small muted">{{ claim.claimant.programme }} · {{ claim.created_at|relative }}</span>
+                  <p>{{ claim.proof }}</p>
+                </div>
+                {% if claim.status == 'pending' %}
+                  <div class="claim__actions">
+                    <form method="post" action="{{ url_for('reports.claim_review', claim_id=claim.id) }}">
+                      {{ csrf_field() }}<input type="hidden" name="action" value="approve">
+                      <button class="btn btn--primary btn--sm" type="submit">Approve</button>
+                    </form>
+                    <form method="post" action="{{ url_for('reports.claim_review', claim_id=claim.id) }}">
+                      {{ csrf_field() }}<input type="hidden" name="action" value="reject">
+                      <button class="btn btn--outline btn--sm" type="submit">Reject</button>
+                    </form>
+                  </div>
+                {% else %}
+                  <span class="badge {{ 'badge--found' if claim.status == 'approved' else '' }}">{{ claim.status|capitalize }}</span>
+                {% endif %}
+              </article>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+
+      {% if is_owner and matches %}
+        <section class="panel" style="margin-top:18px">
+          <div class="panel__head"><h2>Possible matches</h2><span class="badge badge--dot">Check carefully</span></div>
+          <div class="rows">
+            {% for match in matches %}
+              <a class="item-row" href="{{ url_for('public.detail', report_id=match.report.id) }}">
+                <span class="item-row__placeholder" data-icon="sparkle"></span>
+                <div class="item-row__body">
+                  <strong>{{ match.report.title }}</strong>
+                  <span>{{ match.report.location }} · {{ match.report.event_date|date_long }}</span>
+                </div>
+                <span class="badge badge--found">{{ match.score }}%</span>
+              </a>
+            {% endfor %}
+          </div>
+          <p class="small muted" style="margin-top:12px">A match is only a suggestion. Message the student and confirm ownership yourself.</p>
+        </section>
+      {% endif %}
+
+      <div class="detail-note">
+        <span data-icon="shield"></span>
+        <span>Meet in a public place on campus, such as the library entrance or the security desk. Ask the
+          {{ 'finder' if is_lost else 'owner' }} to confirm a detail that is not shown in this report.</span>
+      </div>
+
+      {% if current_user %}
+        <details class="disclosure detail-moderation" id="moderation">
+          <summary>Report this listing{% if current_user.id != report.student_id %} or block the student{% endif %}</summary>
+          <form method="post" action="{{ url_for('reports.report_abuse', report_id=report.id) }}">
+            {{ csrf_field() }}
+            <div class="field">
+              <label for="abuseReason">Reason</label>
+              <select class="select" id="abuseReason" name="reason" required>
+                {% for reason in reasons %}<option>{{ reason }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field"><label for="abuseDetails">Details <span class="opt">(optional)</span></label>
+              <textarea class="textarea" id="abuseDetails" name="details" maxlength="1000" style="min-height:80px"></textarea></div>
+            <button class="btn btn--outline" type="submit">Send to administrators</button>
+          </form>
+          {% if current_user.id != report.student_id %}
+            <form method="post" action="{{ url_for('reports.block', student_id=report.student_id) }}" style="margin-top:12px">
+              {{ csrf_field() }}
+              <input type="hidden" name="action" value="{{ 'unblock' if blocked else 'block' }}">
+              <button class="btn btn--ghost" type="submit">{{ 'Unblock' if blocked else 'Block' }} {{ report.student.first_name }}</button>
+            </form>
+          {% endif %}
+        </details>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+{% if related %}
+  <section class="section section--soft section--line">
+    <div class="container">
+      <div class="section-head">
+        <div>
+          <span class="eyebrow">More reports</span>
+          <h2>Similar items in {{ report.category.name }}</h2>
+        </div>
+        <a class="btn-link" href="{{ url_for('public.category', slug=report.category.slug) }}">View container <span data-icon="arrow-right"></span></a>
+      </div>
+      <div class="item-grid">
+        {% for other in related %}
+          {{ item_card(other, public_report(other, current_user), message=other.kind == 'found') }}
+        {% endfor %}
+      </div>
+    </div>
+  </section>
+{% endif %}
+{% endblock %}

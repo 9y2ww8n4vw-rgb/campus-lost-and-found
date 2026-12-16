@@ -1,0 +1,89 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Administration — Campus Lost &amp; Found{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div>
+      <span class="eyebrow">Administrator dashboard</span>
+      <h1>Platform overview</h1>
+      <p>All figures come from the database. No demonstration records are mixed with real reports.</p>
+    </div>
+    <div class="dash-user">
+      <a class="btn btn--outline" href="{{ url_for('admin.reports') }}">All reports</a>
+      <a class="btn btn--primary" href="{{ url_for('admin.categories') }}">Manage containers</a>
+    </div>
+  </div>
+
+  <section class="stat-grid" aria-label="Platform statistics">
+    <div class="stat-card"><div class="stat-card__top"><span class="label">Registered students</span><span class="icon-tile" data-icon="users"></span></div><strong>{{ stats.students }}</strong><p>Real accounts only</p></div>
+    <div class="stat-card"><div class="stat-card__top"><span class="label">Open reports</span><span class="icon-tile" data-icon="search"></span></div><strong>{{ stats.open }}</strong><p>{{ stats.lost }} lost · {{ stats.found }} found</p></div>
+    <div class="stat-card stat-card--accent"><div class="stat-card__top"><span class="label">Recovered items</span><span class="icon-tile" data-icon="shield"></span></div><strong>{{ stats.recovered }}</strong><p>Confirmed returns</p></div>
+  </section>
+
+  <div class="stat-grid" style="margin-top:18px">
+    <div class="stat-card"><div class="stat-card__top"><span class="label">Claims to review</span><span class="icon-tile" data-icon="tag"></span></div><strong>{{ stats.claims_pending }}</strong><p><a href="{{ url_for('admin.claims') }}">Open claims</a></p></div>
+    <div class="stat-card"><div class="stat-card__top"><span class="label">Moderation reports</span><span class="icon-tile" data-icon="bell"></span></div><strong>{{ stats.abuse_open }}</strong><p><a href="{{ url_for('admin.abuse') }}">Review reports</a></p></div>
+    <div class="stat-card"><div class="stat-card__top"><span class="label">Active containers</span><span class="icon-tile" data-icon="box"></span></div><strong>{{ stats.categories }}</strong><p><a href="{{ url_for('admin.categories') }}">Manage</a></p></div>
+  </div>
+
+  <div class="dash-grid">
+    <section class="panel">
+      <div class="panel__head"><h2>Latest reports</h2><a class="btn-link" href="{{ url_for('admin.reports') }}">All reports <span data-icon="arrow-right"></span></a></div>
+      {% if recent_reports %}
+        <div class="table-wrap">
+          <table class="data-table">
+            <thead><tr><th>Report</th><th>Student</th><th>Status</th><th></th></tr></thead>
+            <tbody>
+              {% for report in recent_reports %}
+                <tr>
+                  <td><a href="{{ url_for('public.detail', report_id=report.id) }}">{{ report.title }}</a><span class="cell-sub">{{ report.category.name }} · {{ report.created_at|relative }}</span></td>
+                  <td>{{ report.student.full_name }}</td>
+                  <td>{{ status_badge(report) }}</td>
+                  <td><a class="btn btn--ghost btn--sm" href="{{ url_for('admin.reports', q=report.ref) }}">Manage</a></td>
+                </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      {% else %}
+        <p class="small muted">No reports have been submitted yet. Containers and registration are ready.</p>
+      {% endif %}
+    </section>
+
+    <div class="stack">
+      <section class="panel">
+        <div class="panel__head"><h2>Open moderation reports</h2><a class="btn-link" href="{{ url_for('admin.abuse') }}">All</a></div>
+        {% if open_abuse %}
+          <ul class="activity">
+            {% for row in open_abuse %}
+              <li><span class="icon-tile" data-icon="shield"></span>
+                <div><strong>{{ row.reason }}</strong><span>Against {{ (row.target_student or (row.target_report.student if row.target_report else None)).full_name if (row.target_student or row.target_report) else 'unknown' }}</span></div>
+                <time>{{ row.created_at|relative }}</time></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted">No open moderation reports.</p>
+        {% endif %}
+      </section>
+      <section class="panel">
+        <div class="panel__head"><h2>Pending claims</h2><a class="btn-link" href="{{ url_for('admin.claims') }}">All</a></div>
+        {% if pending_claims %}
+          <ul class="activity">
+            {% for claim in pending_claims %}
+              <li><span class="icon-tile" data-icon="tag"></span>
+                <div><strong>{{ claim.report.title }}</strong><span>{{ claim.claimant.full_name }} · {{ claim.created_at|relative }}</span></div>
+                <a class="btn btn--ghost btn--sm" href="{{ url_for('public.detail', report_id=claim.report.id) }}#claims">View</a></li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted">No pending claims.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}

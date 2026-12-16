@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, empty_state %}
+{% set is_lost = kind == 'lost' %}
+{% block title %}{{ 'Lost items' if is_lost else 'Found items' }} — Campus Lost &amp; Found{% endblock %}
+{% block page %}{{ kind }}{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="page-head__row">
+      <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('public.index') }}">Home</a>
+          <span data-icon="chevron-right"></span>
+          <span aria-current="page">{{ 'Lost items' if is_lost else 'Found items' }}</span>
+        </nav>
+        <h1>{{ 'Lost items' if is_lost else 'Found items' }}</h1>
+        <p>{% if is_lost %}Everything students have reported missing. Search by item, place or container,
+           then open a report to contact the owner.{% else %}Items found on campus and kept safe. If something
+           belongs to you, open the report and send proof of ownership.{% endif %}</p>
+      </div>
+      <div class="page-head__actions">
+        <a class="btn btn--primary" href="{{ url_for('reports.new', kind=kind) }}">
+          <span data-icon="{{ 'plus' if is_lost else 'check' }}"></span>
+          Report {{ 'a lost item' if is_lost else 'a found item' }}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  {% include "_filters.html" %}
+</div>
+
+<section class="container results">
+  {% if reports %}
+    <div class="item-grid">
+      {% for report in reports %}
+        {{ item_card(report, public_report(report, current_user), message=not is_lost) }}
+      {% endfor %}
+    </div>
+    {% if total > reports|length %}
+      <p class="results-note small muted">Showing {{ reports|length }} of {{ total }} reports.</p>
+    {% endif %}
+  {% elif total == 0 and q %}
+    {{ empty_state('No reports match “' ~ q ~ '”', 'Try a shorter keyword, check the spelling, or clear the filters.') }}
+  {% else %}
+    {{ empty_state(
+      'No ' ~ ('lost' if is_lost else 'found') ~ ' items here yet',
+      'No items have been reported with these filters. Be the first to report an item.',
+      url_for('reports.new', kind=kind), 'Report an item', 'search' if is_lost else 'check'
+    ) }}
+  {% endif %}
+</section>
+{% endblock %}

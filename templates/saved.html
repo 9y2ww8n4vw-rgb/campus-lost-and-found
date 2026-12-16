@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import empty_state %}
+{% from "_social.html" import post_card, side_nav with context %}
+{% block title %}Saved items — Campus Lost &amp; Found{% endblock %}
+{% block page %}saved{% endblock %}
+
+{% block content %}
+<div class="container page-with-side">
+  <aside class="page-side">{{ side_nav(unread) }}</aside>
+  <div class="page-main">
+    <div class="page-title">
+      <h1>Saved items</h1>
+      <p>Posts you kept for later. Only you can see this list.</p>
+    </div>
+    {% for report in reports %}
+      {{ post_card(report, public_report(report, current_user), comments.get(report.id, []), report.id in saved) }}
+    {% else %}
+      <div class="card card--pad">
+        {{ empty_state(
+          'Nothing saved yet',
+          'Use Save on any post to keep it here. Saved items are private to your account.',
+          url_for('public.index'), 'Browse the feed', 'bookmark'
+        ) }}
+      </div>
+    {% endfor %}
+  </div>
+</div>
+{% endblock %}

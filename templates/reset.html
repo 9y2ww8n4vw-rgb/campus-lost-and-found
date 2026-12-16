@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}Choose a new password — Campus Lost &amp; Found{% endblock %}
+{% block page %}login{% endblock %}
+{% block content %}
+<div class="container auth-simple">
+  <div class="form-card">
+    <span class="eyebrow">Account help</span>
+    <h1 style="margin-top:10px">Choose a new password</h1>
+    <form class="auth-form" method="post" style="margin-top:22px">
+      {{ csrf_field() }}
+      <div class="field">
+        <label for="newPassword">New password</label>
+        <input class="input" id="newPassword" name="new_password" type="password" minlength="8" autocomplete="new-password" required>
+        <span class="field-hint">At least 8 characters. Use a password you do not use elsewhere.</span>
+      </div>
+      <div class="field">
+        <label for="confirmPassword">Confirm new password</label>
+        <input class="input" id="confirmPassword" name="confirm_password" type="password" minlength="8" autocomplete="new-password" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Save new password</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

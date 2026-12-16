@@ -1,0 +1,154 @@
+{% extends "base.html" %}
+{% block title %}Report a {{ kind }} item — Campus Lost &amp; Found{% endblock %}
+{% block page %}report{% endblock %}
+{% set is_lost = kind == 'lost' %}
+{% set f = form if form else {} %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+      <span data-icon="chevron-right"></span>
+      <span aria-current="page">{% if report %}Edit report{% else %}Report a {{ kind }} item{% endif %}</span>
+    </nav>
+    <h1>{% if report %}Edit your report{% else %}Report {{ 'a lost item' if is_lost else 'a found item' }}{% endif %}</h1>
+    <p>{% if is_lost %}Tell us what you lost and where you last saw it. A clear description and photo make it
+       easier for another student to help.{% else %}Thank you for helping. Add a few details and the owner can
+       message you to arrange a safe return.{% endif %}</p>
+  </div>
+</section>
+
+<div class="container report-layout">
+  <form class="form-card" method="post" enctype="multipart/form-data"
+        action="{% if report %}{{ url_for('reports.edit', report_id=report.id) }}{% else %}{{ url_for('reports.new', kind=kind) }}{% endif %}"
+        novalidate>
+    {{ csrf_field() }}
+    <div class="form-card__head">
+      <h2>Item details</h2>
+      <p>All fields are required. You can edit, close or delete the report later.</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="title">Item name</label>
+        <input class="input" id="title" name="title" type="text" maxlength="140"
+               placeholder="{{ 'e.g. Black HP laptop in a sleeve' if is_lost else 'e.g. Silver Dell laptop in a black sleeve' }}"
+               value="{{ f.get('title', report.title if report else '') }}" required>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="category">Container</label>
+          <select class="select" id="category" name="category" required data-report-category>
+            <option value="" disabled {{ 'selected' if not f.get('category') and not report }}>Select a container</option>
+            {% for category in categories %}
+              {% set selected = f.get('category') or (report.category.slug if report else '') %}
+              <option value="{{ category.slug }}" data-category-id="{{ category.id }}" {{ 'selected' if selected == category.slug }}>{{ category.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+        <div class="field">
+          <label for="itemType">Item type</label>
+          <select class="select" id="itemType" name="item_type" required data-report-type>
+            <option value="" disabled>Select the item type</option>
+            {% for item_type in item_types %}
+              {% set selected_type = f.get('item_type') or (report.item_type_id|string if report and report.item_type_id else '') %}
+              <option value="{{ item_type.id }}" data-category-id="{{ item_type.category_id }}" {{ 'selected' if selected_type == item_type.id|string }}>{{ item_type.name }}</option>
+            {% endfor %}
+          </select>
+        </div>
+      </div>
+
+      <div class="field-row">
+        <div class="field">
+          <label for="eventDate">Date {{ 'lost' if is_lost else 'found' }}</label>
+          <input class="input" id="eventDate" name="event_date" type="date" max="{{ today }}"
+                 value="{{ f.get('event_date', report.event_date.isoformat() if report else '') }}" required>
+        </div>
+        <div class="field">
+          <label for="location">{{ 'Last known location' if is_lost else 'Where did you find it?' }}</label>
+          <input class="input" id="location" name="location" type="text" maxlength="160"
+                 placeholder="e.g. Balme Library, 2nd floor reading room"
+                 value="{{ f.get('location', report.location if report else '') }}" required>
+        </div>
+      </div>
+
+      <div class="field">
+        <label for="description">Description</label>
+        <textarea class="textarea" id="description" name="description" maxlength="1500" required
+                  placeholder="Colour, brand, size, marks, what was inside…">{{ f.get('description', report.description if report else '') }}</textarea>
+        <span class="field-hint">Leave out one detail that you can ask the other student to confirm.</span>
+      </div>
+
+      <div class="field">
+        <label for="identifying">Additional identifying information <span class="opt">(private)</span></label>
+        <textarea class="textarea" id="identifying" name="identifying_info" maxlength="800" style="min-height:96px"
+                  placeholder="Serial number, a sticker, contents, or a detail only the owner knows. Only you and administrators see this.">{{ f.get('identifying_info', report.identifying_info if report else '') }}</textarea>
+      </div>
+
+      <div class="field">
+        <span class="field-label">Item photo</span>
+        <label class="upload" data-upload>
+          <span class="upload__preview">
+            {% if report and report.image %}<img src="{{ url_for('public.media', filename=report.image) }}" alt="">
+            {% else %}<span data-icon="camera"></span>{% endif %}
+          </span>
+          <span>
+            <strong>{{ 'Replace the photo' if report and report.image else 'Upload a photo' }}</strong>
+            <span>JPG, PNG or WebP, max 5 MB. {% if not is_lost %}Avoid showing private documents.{% endif %}</span>
+          </span>
+          <input type="file" name="image" accept="image/jpeg,image/png,image/webp" aria-label="Upload item photo" {% if not report %}required{% endif %}>
+        </label>
+      </div>
+    </div>
+
+    <div class="form-foot">
+      <button class="btn btn--primary btn--lg btn--block" type="submit">
+        <span data-icon="{{ 'check' if report else 'plus' }}"></span>
+        {{ 'Save changes' if report else ('Submit lost item report' if is_lost else 'Submit found item report') }}
+      </button>
+      <p class="form-note">Your report is visible to registered students. Sensitive documents stay masked.</p>
+      {% if report %}
+        <a class="btn btn--ghost btn--block" href="{{ url_for('public.detail', report_id=report.id) }}">Cancel</a>
+      {% endif %}
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="side-card">
+      <h3>What happens next</h3>
+      <ol>
+        <li>Your report appears in the {{ kind }} list right away.</li>
+        <li>The system compares it with open reports in the same container.</li>
+        <li>Possible matches create a notification for both students.</li>
+        <li>Message privately, meet in a public place, then mark the item recovered.</li>
+      </ol>
+    </div>
+
+    <div class="panel">
+      <h3 style="font-size:.95rem;margin-bottom:12px">Tips for a good report</h3>
+      <ul class="info-list">
+        <li><span data-icon="camera"></span><div><strong>Use a clear photo</strong><span>Daylight, plain background, whole item.</span></div></li>
+        <li><span data-icon="pin"></span><div><strong>Be exact with the place</strong><span>Building, room or bench helps students retrace steps.</span></div></li>
+        <li><span data-icon="shield"></span><div><strong>Keep one detail private</strong><span>Use the private field for proof of ownership.</span></div></li>
+      </ul>
+    </div>
+
+    {% if report %}
+      <div class="panel">
+        <h3 style="font-size:.95rem;margin-bottom:8px">Close this report</h3>
+        <p class="small muted" style="margin-bottom:12px">Mark it recovered once the item is back with its owner.</p>
+        {% if report.status == 'recovered' %}
+          <span class="badge badge--recovered">Recovered</span>
+        {% else %}
+          <form method="post" action="{{ url_for('reports.recover', report_id=report.id) }}">
+            {{ csrf_field() }}
+            <button class="btn btn--soft btn--block" type="submit"><span data-icon="check"></span> Mark as recovered</button>
+          </form>
+        {% endif %}
+      </div>
+    {% endif %}
+  </aside>
+</div>
+{% endblock %}

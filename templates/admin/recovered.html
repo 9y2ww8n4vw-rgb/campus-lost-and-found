@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Recovered items — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Outcomes</span><h1>Recovered items</h1><p>Reports closed after a successful return. These records help student services measure the platform.</p></div>
+  </div>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Item</th><th>Container</th><th>Student</th><th>Type</th><th>Closed</th></tr></thead>
+        <tbody>
+          {% for report in rows %}
+            <tr>
+              <td><a href="{{ url_for('public.detail', report_id=report.id) }}">{{ report.title }}</a><span class="cell-sub">{{ report.ref }} · {{ report.location }}</span></td>
+              <td>{{ report.category.name }}</td>
+              <td>{{ report.student.full_name }}<span class="cell-sub">{{ report.student.index_number }}</span></td>
+              <td><span class="badge {{ 'badge--found' if report.kind == 'found' else 'badge--lost' }}">{{ report.kind|capitalize }}</span></td>
+              <td>{{ report.updated_at|date_long }}</td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><span class="icon-tile" data-icon="shield"></span><h3>No recovered items yet</h3><p>When a student marks an item recovered, or an ownership claim is approved, the record appears here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

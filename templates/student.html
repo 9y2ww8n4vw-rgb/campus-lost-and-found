@@ -1,0 +1,198 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, empty_state %}
+{% from "_social.html" import post_card with context %}
+{% block title %}{{ student.full_name }} — Campus Lost &amp; Found{% endblock %}
+{% block description %}View {{ student.full_name }}'s lost and found posts on Campus Lost &amp; Found.{% endblock %}
+{% block page %}profile-page{% endblock %}
+
+{% block content %}
+<div class="profile-shell">
+  <div class="profile-cover-wrap">
+    {% if student.cover_photo %}
+      <img class="profile-cover-img" src="{{ url_for('public.media', filename=student.cover_photo) }}" alt="Cover photo of {{ student.full_name }}" data-zoom>
+    {% else %}
+      <div class="profile-cover-img profile-cover-img--empty">
+        <span data-icon="camera"></span>
+        {% if is_owner %}<span class="small">Add a cover photo from your profile settings</span>{% endif %}
+      </div>
+    {% endif %}
+  </div>
+
+  <div class="container profile-head">
+    <div class="profile-photo-wrap">
+      {{ avatar(student, 'xxl', True) }}
+    </div>
+    <div class="profile-title">
+      <h1>{{ student.full_name }}</h1>
+      <p class="profile-subtitle">
+        {{ student.programme }}
+        <span class="dot-sep">·</span> KTU
+      </p>
+      <p class="profile-meta-line">
+        {% if can_see_index %}
+          <span><span data-icon="user"></span> {{ student.index_number }}</span>
+        {% else %}
+          <span><span data-icon="shield"></span> Index number private</span>
+        {% endif %}
+        <span><span data-icon="calendar"></span> Joined {{ student.created_at.strftime('%B %Y') }}</span>
+        <span><span data-icon="check"></span> Verified student</span>
+      </p>
+    </div>
+    <div class="profile-actions">
+      {% if is_owner %}
+        <a class="btn btn--primary" href="{{ url_for('auth.profile_edit') }}"><span data-icon="edit"></span> Edit profile</a>
+        <a class="btn btn--outline" href="{{ url_for('public.index') }}#create-post"><span data-icon="plus"></span> New post</a>
+      {% elif current_user and not blocked %}
+        <form method="post" action="{{ url_for('messages.with_student', student_id=student.id) }}">
+          {{ csrf_field() }}
+          <button class="btn btn--primary" type="submit"><span data-icon="message"></span> Message</button>
+        </form>
+      {% elif not current_user %}
+        <a class="btn btn--primary" href="{{ url_for('auth.login', next=request.path) }}"><span data-icon="message"></span> Log in to message</a>
+      {% endif %}
+      {% if current_user and not is_owner %}
+        <details class="menu-details profile-more">
+          <summary class="btn btn--outline" aria-label="Profile options"><span data-icon="more"></span> More</summary>
+          <div class="menu-panel">
+            <form method="post" action="{{ url_for('reports.block', student_id=student.id) }}">
+              {{ csrf_field() }}
+              <input type="hidden" name="action" value="{{ 'unblock' if blocked else 'block' }}">
+              <button type="submit"><span data-icon="shield"></span> {{ 'Unblock ' if blocked else 'Block ' }}{{ student.first_name }}</button>
+            </form>
+            <a href="#report-account"><span data-icon="close"></span> Report account</a>
+            <a href="#safety"><span data-icon="shield"></span> Safety information</a>
+          </div>
+        </details>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="profile-tabs-wrap">
+    <div class="container">
+      <nav class="profile-tabs" aria-label="Profile sections">
+        <a class="{{ 'is-active' if tab == 'posts' }}" href="{{ url_for('public.student', student_id=student.id, tab='posts') }}">Posts <span>{{ counts.posts }}</span></a>
+        <a class="{{ 'is-active' if tab == 'lost' }}" href="{{ url_for('public.student', student_id=student.id, tab='lost') }}">Lost items <span>{{ counts.lost }}</span></a>
+        <a class="{{ 'is-active' if tab == 'found' }}" href="{{ url_for('public.student', student_id=student.id, tab='found') }}">Found items <span>{{ counts.found }}</span></a>
+        <a class="{{ 'is-active' if tab == 'recovered' }}" href="{{ url_for('public.student', student_id=student.id, tab='recovered') }}">Recovered <span>{{ counts.recovered }}</span></a>
+        <a class="{{ 'is-active' if tab == 'about' }}" href="{{ url_for('public.student', student_id=student.id, tab='about') }}">About</a>
+      </nav>
+    </div>
+  </div>
+</div>
+
+<div class="container profile-content">
+  <aside class="profile-left">
+    <section class="side-card side-card--social">
+      <h2>Intro</h2>
+      <p class="profile-bio">{{ student.bio or 'This student has not written a bio yet.' }}</p>
+      <ul class="info-list info-list--compact">
+        <li><span data-icon="grid"></span><div><strong>{{ student.programme }}</strong><span>Programme</span></div></li>
+        <li><span data-icon="home"></span><div><strong>KTU</strong><span>Institution</span></div></li>
+        <li><span data-icon="user"></span><div>
+          <strong>{{ student.index_number if can_see_index else 'Hidden by this student' }}</strong>
+          <span>Index number{% if not can_see_index %} · private{% endif %}</span>
+        </div></li>
+        <li><span data-icon="calendar"></span><div><strong>{{ student.created_at.strftime('%d %B %Y') }}</strong><span>Joined</span></div></li>
+        {% if can_see_phone and student.phone %}
+          <li><span data-icon="phone"></span><div><strong>{{ student.phone }}</strong><span>Telephone</span></div></li>
+        {% endif %}
+        {% if can_see_whatsapp and student.whatsapp %}
+          <li><span data-icon="message"></span><div><strong>{{ student.whatsapp }}</strong><span>WhatsApp</span></div></li>
+        {% endif %}
+      </ul>
+      {% if is_owner %}
+        <a class="btn btn--soft btn--block" href="{{ url_for('auth.profile_edit') }}">Edit details and privacy</a>
+      {% endif %}
+    </section>
+
+    <section class="side-card side-card--social" id="safety">
+      <h2>Safety</h2>
+      <p class="small muted">Contact details are private by default. To reach this student, send a private message through one of their posts.</p>
+      <ul class="info-list info-list--compact">
+        <li><span data-icon="shield"></span><div><strong>Private messages only</strong><span>Only you and the other student can read the conversation.</span></div></li>
+        <li><span data-icon="pin"></span><div><strong>Meet in public</strong><span>Use the library entrance or the security desk.</span></div></li>
+      </ul>
+    </section>
+
+    {% if current_user and not is_owner %}
+      <section class="side-card side-card--social" id="report-account">
+        <h2>Report this account</h2>
+        <details class="disclosure">
+          <summary>Send a report to administrators</summary>
+          <form method="post" action="{{ url_for('reports.report_student', student_id=student.id) }}">
+            {{ csrf_field() }}
+            <div class="field">
+              <label for="studentReason">Reason</label>
+              <select class="select" id="studentReason" name="reason" required>
+                {% for reason in reasons %}<option>{{ reason }}</option>{% endfor %}
+              </select>
+            </div>
+            <div class="field">
+              <label for="studentDetails">Details <span class="opt">(optional)</span></label>
+              <textarea class="textarea" id="studentDetails" name="details" maxlength="1000" style="min-height:80px"></textarea>
+            </div>
+            <button class="btn btn--outline btn--block" type="submit">Send to administrators</button>
+          </form>
+        </details>
+      </section>
+    {% endif %}
+  </aside>
+
+  <div class="profile-main">
+    {% if blocked %}
+      <div class="alert alert--info"><span data-icon="shield"></span><p>You blocked this student. Their posts are not shown to you, and you cannot message them. Use unblock above to change this.</p></div>
+    {% endif %}
+
+    {% if tab == 'about' %}
+      <section class="card card--pad about-card">
+        <h2>About {{ student.first_name }}</h2>
+        <p>{{ student.bio or 'No bio added yet.' }}</p>
+        <div class="about-grid">
+          <div><span>Full name</span><strong>{{ student.full_name }}</strong></div>
+          <div><span>Programme</span><strong>{{ student.programme }}</strong></div>
+          <div><span>Institution</span><strong>KTU</strong></div>
+          <div><span>Index number</span><strong>{{ student.index_number if can_see_index else 'Private' }}</strong></div>
+          <div><span>Joined</span><strong>{{ student.created_at.strftime('%d %B %Y') }}</strong></div>
+          <div><span>Telephone</span><strong>{{ student.phone if can_see_phone and student.phone else 'Private' }}</strong></div>
+          <div><span>WhatsApp</span><strong>{{ student.whatsapp if can_see_whatsapp and student.whatsapp else 'Private' }}</strong></div>
+          <div><span>Email</span><strong>{{ student.email if is_owner else 'Private' }}</strong></div>
+        </div>
+        <p class="small muted" style="margin-top:16px">This student controls which contact details are visible. Passwords, bank card details and sensitive document information are never shown on a profile.</p>
+      </section>
+    {% else %}
+      <div class="profile-feed-head">
+        <h2>
+          {% if tab == 'lost' %}Lost items
+          {% elif tab == 'found' %}Found items
+          {% elif tab == 'recovered' %}Recovered items
+          {% else %}Posts{% endif %}
+        </h2>
+        <span class="small muted">{{ reports|length }} post{{ '' if reports|length == 1 else 's' }}</span>
+      </div>
+
+      {% if blocked %}
+      {% elif reports %}
+        {% for report in reports %}
+          {{ post_card(report, public_report(report, current_user), comments.get(report.id, []), report.id in saved) }}
+        {% endfor %}
+      {% else %}
+        <div class="card card--pad">
+          {% if is_owner %}
+            {{ empty_state(
+              'You have no posts in this section yet',
+              'Report a lost or found item to add a post to your profile.',
+              url_for('public.index') + '#create-post', 'Create a post', 'plus'
+            ) }}
+          {% else %}
+            {{ empty_state(
+              'No posts here yet',
+              student.first_name ~ ' has not published an item in this section.',
+              '', '', 'search'
+            ) }}
+          {% endif %}
+        </div>
+      {% endif %}
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

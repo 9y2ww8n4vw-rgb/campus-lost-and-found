@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}Reset your password — Campus Lost &amp; Found{% endblock %}
+{% block page %}login{% endblock %}
+{% block content %}
+<div class="container auth-simple">
+  <div class="form-card">
+    <span class="eyebrow">Account help</span>
+    <h1 style="margin-top:10px">Reset your password</h1>
+    <p class="muted" style="margin-top:8px">Enter your index number. If the account exists, the system
+       creates a single-use reset link that expires in one hour.</p>
+    <form class="auth-form" method="post" style="margin-top:22px">
+      {{ csrf_field() }}
+      <div class="field">
+        <label for="resetIndex">Index number</label>
+        <input class="input" id="resetIndex" name="index_number" type="text" placeholder="UEB/CS/22/0147" required>
+      </div>
+      <button class="btn btn--primary btn--block" type="submit">Create reset link</button>
+    </form>
+
+    {% if reset_link %}
+      <div class="alert alert--info" style="margin-top:20px">
+        <span data-icon="bell"></span>
+        <div>
+          <p><strong>Email delivery is not configured.</strong> Share this single-use link with the account owner:</p>
+          <input class="input" type="text" readonly value="{{ reset_link }}" data-select-on-focus aria-label="Password reset link">
+        </div>
+      </div>
+    {% endif %}
+
+    <p class="auth-alt"><a href="{{ url_for('auth.login') }}">Back to login</a></p>
+  </div>
+</div>
+{% endblock %}

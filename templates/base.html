@@ -1,0 +1,199 @@
+{% set ep = request.endpoint or '' %}
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block title %}Campus Lost &amp; Found{% endblock %}</title>
+  <meta name="description"
+    content="{% block description %}The campus social network for lost and found belongings.{% endblock %}">
+  {% block meta %}{% endblock %}
+  <meta name="theme-color" content="#1877F2">
+  <link rel="icon"
+    href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24'%3E%3Crect width='24' height='24' rx='6' fill='%231877F2'/%3E%3Cpath d='M11 6a5 5 0 1 0 0 10 5 5 0 0 0 0-10Zm4 9 3 3' stroke='%23fff' stroke-width='1.8' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link
+    href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@500;600;700;800&display=swap"
+    rel="stylesheet">
+  <script src="{{ url_for('static', filename='js/theme.js', v=1) }}"></script>
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/styles.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/app.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/social.css') }}">
+  <link rel="stylesheet" href="{{ url_for('static', filename='css/dark.css') }}">
+  {% block head %}{% endblock %}
+</head>
+
+<body data-page="{% block page %}{% endblock %}" data-student="{{ current_user.id if current_user else '' }}">
+  <a class="sr-only" href="#main">Skip to content</a>
+  {% from "_macros.html" import avatar %}
+  {% from "_social.html" import side_nav with context %}
+
+  <header class="topbar">
+    <div class="topbar__inner">
+      <a class="brand topbar__brand" href="{{ url_for('public.index') }}" aria-label="Campus Lost and Found, home">
+        <span class="brand-mark"><span data-icon="search"></span></span>
+        <span class="brand-text">Campus<span>Lost &amp; Found</span></span>
+      </a>
+
+      <form class="topbar-search" action="{{ url_for('public.search') }}" method="get" role="search">
+        <span data-icon="search"></span>
+        <label class="sr-only" for="siteSearch">Search lost and found items</label>
+        <input id="siteSearch" type="search" name="q"
+          value="{{ request.args.get('q', '') if request.endpoint == 'public.search' else '' }}"
+          placeholder="Search Campus Lost & Found">
+      </form>
+
+      <nav class="topnav" aria-label="Main navigation">
+        <a href="{{ url_for('public.index') }}" class="{{ 'is-active' if ep == 'public.index' }}"
+          aria-label="Home"><span data-icon="home"></span><span class="topnav__label">Home</span></a>
+        <a href="{{ url_for('public.lost') }}" class="{{ 'is-active' if ep == 'public.lost' }}"
+          aria-label="Lost items"><span data-icon="search"></span><span class="topnav__label">Lost</span></a>
+        <a href="{{ url_for('public.found') }}" class="{{ 'is-active' if ep == 'public.found' }}"
+          aria-label="Found items"><span data-icon="check"></span><span class="topnav__label">Found</span></a>
+        <a href="{{ url_for('public.categories') }}"
+          class="{{ 'is-active' if ep in ('public.categories','public.category') }}" aria-label="Categories"><span
+            data-icon="grid"></span><span class="topnav__label">Categories</span></a>
+      </nav>
+
+      <div class="topbar-actions">
+        {% if current_user %}
+        <a class="topbar-icon" href="{{ url_for('messages.inbox') }}"
+          aria-label="Messages{% if unread.messages %}, {{ unread.messages }} unread{% endif %}">
+          <span data-icon="message"></span>
+          <span class="count-pill" id="headerMessageCount" {% if not unread.messages %}hidden{% endif %}>{{
+            unread.messages }}</span>
+        </a>
+        <a class="topbar-icon" href="{{ url_for('messages.notifications') }}"
+          aria-label="Notifications{% if unread.notifications %}, {{ unread.notifications }} unread{% endif %}">
+          <span data-icon="bell"></span>
+          <span class="count-pill" id="headerNotificationCount" {% if not unread.notifications %}hidden{% endif %}>{{
+            unread.notifications }}</span>
+        </a>
+        <details class="user-menu">
+          <summary aria-label="Your account menu">
+            {{ avatar(current_user, 'sm') }}
+          </summary>
+          <div class="user-menu__panel">
+            <a class="user-menu__head" href="{{ url_for('public.student', student_id=current_user.id) }}">
+              {{ avatar(current_user, 'sm') }}
+              <span><strong>{{ current_user.full_name }}</strong><span>{{ current_user.index_number }}</span></span>
+            </a>
+            <a href="{{ url_for('public.student', student_id=current_user.id) }}"><span data-icon="user"></span> My
+              profile</a>
+            <a href="{{ url_for('reports.saved') }}"><span data-icon="bookmark"></span> Saved items</a>
+            <a href="{{ url_for('reports.my_reports') }}"><span data-icon="file"></span> My reports</a>
+            <a href="{{ url_for('messages.inbox') }}"><span data-icon="message"></span> Messages</a>
+            <a href="{{ url_for('auth.profile_edit') }}"><span data-icon="sliders"></span> Profile settings</a>
+            <a href="{{ url_for('auth.dashboard') }}"><span data-icon="grid"></span> Dashboard</a>
+            {% if current_user.is_admin %}
+            <a href="{{ url_for('admin.dashboard') }}"><span data-icon="shield"></span> Administration</a>
+            {% endif %}
+            <form method="post" action="{{ url_for('auth.logout') }}">
+              {{ csrf_field() }}
+              <button type="submit"><span data-icon="logout"></span> Log out</button>
+            </form>
+          </div>
+        </details>
+        {% else %}
+        <a class="btn btn--ghost btn--sm" href="{{ url_for('auth.login') }}">Log in</a>
+        <a class="btn btn--primary btn--sm" href="{{ url_for('auth.register') }}">Register</a>
+        {% endif %}
+        <button class="nav-toggle" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="mobileNav">
+          <span data-icon="menu"></span>
+        </button>
+      </div>
+    </div>
+
+    <div class="mobile-nav" id="mobileNav">
+      <div class="container">
+        <a class="m-link" href="{{ url_for('public.index') }}">Home <span data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('public.categories') }}">Item categories <span
+            data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('public.lost') }}">Lost items <span data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('public.found') }}">Found items <span data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('public.about') }}">About <span data-icon="chevron-right"></span></a>
+        {% if current_user %}
+        <a class="m-link" href="{{ url_for('public.student', student_id=current_user.id) }}">My profile <span
+            data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('reports.saved') }}">Saved items <span data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('reports.my_reports') }}">My reports <span
+            data-icon="chevron-right"></span></a>
+        <a class="m-link" href="{{ url_for('messages.notifications') }}">Notifications <span
+            data-icon="chevron-right"></span></a>
+        {% endif %}
+        <div class="m-actions">
+          {% if current_user %}
+          <a class="btn btn--outline" href="{{ url_for('auth.profile_edit') }}">Profile settings</a>
+          <form method="post" action="{{ url_for('auth.logout') }}" class="m-logout">
+            {{ csrf_field() }}<button class="btn btn--primary" type="submit">Log out</button>
+          </form>
+          {% else %}
+          <a class="btn btn--outline" href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="btn btn--primary" href="{{ url_for('auth.register') }}">Register</a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </header>
+
+  {% with flashes = get_flashed_messages(with_categories=true) %}
+  {% if flashes %}
+  <div class="container flash-stack" role="status" aria-live="polite">
+    {% for category, message in flashes %}
+    <div class="alert alert--{{ category if category in ('success','error','info') else 'info' }}">
+      <span data-icon="{{ 'check' if category == 'success' else ('close' if category == 'error' else 'bell') }}"></span>
+      <p>{{ message }}</p>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+  {% endwith %}
+
+  <main id="main">
+    {% block content %}{% endblock %}
+  </main>
+
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <footer class="social-footer">
+    <div class="container social-footer__inner">
+      <p>© {{ year }} Campus Lost &amp; Found · Koforidua Technical University.</p>
+      <nav aria-label="Footer">
+        <a href="{{ url_for('public.about') }}">About</a>
+        <a href="{{ url_for('public.about') }}">Privacy</a>
+        <a href="{{ url_for('public.about') }}">Rules</a>
+        <a href="{{ url_for('public.categories') }}">Categories</a>
+        <a href="{{ url_for('public.search') }}">Search</a>
+      </nav>
+    </div>
+  </footer>
+
+  <nav class="bottom-nav" aria-label="Mobile navigation">
+    <a href="{{ url_for('public.index') }}" class="{{ 'is-active' if ep == 'public.index' }}"><span
+        data-icon="home"></span><span>Home</span></a>
+    <a href="{{ url_for('public.lost') }}" class="{{ 'is-active' if ep == 'public.lost' }}"><span
+        data-icon="search"></span><span>Lost</span></a>
+    <a href="{{ url_for('public.found') }}" class="{{ 'is-active' if ep == 'public.found' }}"><span
+        data-icon="check"></span><span>Found</span></a>
+    {% if current_user %}
+    <a href="{{ url_for('messages.inbox') }}" class="{{ 'is-active' if ep and ep.startswith('messages.') }}">
+      <span data-icon="message"></span><span>Messages</span>
+      {% if unread.messages %}<span class="count-pill">{{ unread.messages }}</span>{% endif %}
+    </a>
+    <a href="{{ url_for('public.student', student_id=current_user.id) }}"
+      class="{{ 'is-active' if ep == 'public.student' }}"><span data-icon="user"></span><span>Profile</span></a>
+    {% else %}
+    <a href="{{ url_for('auth.login') }}"><span data-icon="user"></span><span>Log in</span></a>
+    {% endif %}
+  </nav>
+
+  {% if current_user %}
+  <script src="https://cdn.socket.io/4.7.5/socket.io.min.js" crossorigin="anonymous" referrerpolicy="no-referrer"></script>
+  {% endif %}
+  <script src="{{ url_for('static', filename='js/app.js', v=12) }}"></script>
+  {% block scripts %}{% endblock %}
+</body>
+
+</html>

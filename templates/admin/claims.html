@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Claims — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Ownership</span><h1>Ownership claims</h1><p>Review proof of ownership and disputed claims. Approval closes the report as recovered.</p></div>
+  </div>
+
+  <nav class="segmented" aria-label="Claim status">
+    {% for value in ['pending','approved','rejected'] %}
+      <a href="{{ url_for('admin.claims', status=value) }}" class="{{ 'is-active' if status == value }}">{{ value|capitalize }}</a>
+    {% endfor %}
+  </nav>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Item</th><th>Claimant</th><th>Proof</th><th>Sent</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for claim in rows %}
+            <tr>
+              <td><a href="{{ url_for('public.detail', report_id=claim.report.id) }}">{{ claim.report.title }}</a><span class="cell-sub">{{ claim.report.ref }} · finder: {{ claim.report.student.full_name }}</span></td>
+              <td><a href="{{ url_for('public.student', student_id=claim.claimant.id) }}">{{ claim.claimant.full_name }}</a><span class="cell-sub">{{ claim.claimant.index_number }}</span></td>
+              <td class="cell-wrap">{{ claim.proof }}</td>
+              <td>{{ claim.created_at|relative }}</td>
+              <td><span class="badge {{ 'badge--found' if claim.status == 'approved' else ('badge--recovered' if claim.status == 'pending' else '') }}">{{ claim.status|capitalize }}</span></td>
+              <td class="actions-cell">
+                {% if claim.status == 'pending' %}
+                  <form method="post" action="{{ url_for('reports.claim_review', claim_id=claim.id) }}" data-confirm="Approve this claim and mark the item recovered?">{{ csrf_field() }}
+                    <input type="hidden" name="action" value="approve">
+                    <button class="btn btn--primary btn--sm" type="submit">Approve</button>
+                  </form>
+                  <form method="post" action="{{ url_for('reports.claim_review', claim_id=claim.id) }}">{{ csrf_field() }}
+                    <input type="hidden" name="action" value="reject">
+                    <button class="btn btn--ghost btn--sm" type="submit">Reject</button>
+                  </form>
+                {% else %}
+                  <a class="btn btn--ghost btn--sm" href="{{ url_for('public.detail', report_id=claim.report.id) }}#claims">View</a>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><span class="icon-tile" data-icon="tag"></span><h3>No {{ status }} claims</h3><p>When a student sends proof of ownership for a found item, it appears here.</p></div>
+  {% endif %}
+</div>
+{% endblock %}

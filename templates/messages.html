@@ -1,0 +1,118 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Messages — Campus Lost &amp; Found{% endblock %}
+{% block page %}messages{% endblock %}
+
+{% block content %}
+<div class="chat-shell {% if active %}chat--open{% endif %}" id="chatShell">
+  <aside class="chat-side" aria-label="Conversations">
+    <div class="chat-side__head">
+      <h1>Messages</h1>
+      <p>{{ rows|length }} conversation{{ '' if rows|length == 1 else 's' }} · {{ unread.messages }} unread</p>
+    </div>
+    <div class="chat-search">
+      <div class="input-wrap">
+        <span data-icon="search"></span>
+        <label class="sr-only" for="convoSearch">Search conversations</label>
+        <input class="input" id="convoSearch" type="search" placeholder="Search students" data-convo-search>
+      </div>
+    </div>
+    <div class="convo-list" id="convoList">
+      {% for row in rows %}
+        <a class="convo {{ 'is-active' if active and row.conversation.id == active.id }}" data-convo-row
+           data-convo-id="{{ row.conversation.id }}"
+           href="{{ url_for('messages.conversation', conversation_id=row.conversation.id) }}"
+           data-name="{{ row.other.full_name|lower }}">
+          <span class="convo__avatar">
+            {{ avatar(row.other) }}
+            <span class="status-dot" data-presence="{{ row.other.id }}" hidden></span>
+          </span>
+          <span class="convo__body">
+            <span class="convo__top">
+              <strong>{{ row.other.full_name }}</strong>
+              <time data-convo-time>{{ row.last.created_at|relative if row.last else '' }}</time>
+            </span>
+            <p data-convo-text>{% if row.last %}{% if row.last.deleted_at %}Message deleted{% elif row.last.body %}{{ row.last.body }}{% else %}Photo{% endif %}{% else %}No messages yet{% endif %}</p>
+          </span>
+          {% if row.unread %}<span class="unread">{{ row.unread }}</span>{% endif %}
+        </a>
+      {% else %}
+        <p class="small muted" style="padding:16px">No conversations yet. Open a report and send a message to start one.</p>
+      {% endfor %}
+    </div>
+  </aside>
+
+  <section class="chat-main" aria-label="Conversation">
+    {% if active %}
+      <div class="chat-head" id="chatHead">
+        <button class="chat-back" type="button" id="chatBack" aria-label="Back to conversations"><span data-icon="arrow-left"></span></button>
+        <span class="convo__avatar">
+          {{ avatar(other) }}
+          <span class="status-dot" data-presence="{{ other.id }}" hidden></span>
+        </span>
+        <div class="chat-head__body">
+          <strong><a href="{{ url_for('public.student', student_id=other.id) }}">{{ other.full_name }}</a></strong>
+          <span data-presence-label="{{ other.id }}">{{ other.programme }}</span>
+        </div>
+        <div class="chat-head__actions">
+          <a class="btn btn--outline btn--sm" href="{{ url_for('public.student', student_id=other.id) }}" aria-label="View student profile"><span data-icon="user"></span></a>
+        </div>
+      </div>
+
+      <div class="chat-body" id="chatBody" aria-live="polite"
+           data-conversation="{{ active.id }}" data-me="{{ current_user.id }}"
+           data-card-base="{{ url_for('messages.message_partial', message_id=0) }}">
+        {% if messages %}
+          {% set me = current_user.id %}
+          {% for message in messages %}{% include "_message.html" %}{% endfor %}
+        {% else %}
+          <p class="chat-empty small muted">No messages yet. Say hello and mention the item you are asking about.</p>
+        {% endif %}
+      </div>
+
+      {% if blocked %}
+        <div class="alert alert--error" style="margin:12px 20px"><span data-icon="shield"></span><p>This conversation is blocked. Unblock the student to send messages.</p></div>
+      {% else %}
+        <div class="chat-reply" id="chatReply" hidden>
+          <span class="chat-reply__mark"></span>
+          <div class="chat-reply__meta">
+            <strong id="chatReplyName">Replying</strong>
+            <span id="chatReplyText"></span>
+          </div>
+          <button class="chat-photo__remove" id="chatReplyCancel" type="button" aria-label="Cancel reply"><span data-icon="close"></span></button>
+        </div>
+        <div class="chat-photo" id="chatPhotoPreview" aria-live="polite" hidden>
+          <img class="chat-photo__thumb" id="chatPhotoThumb" alt="Selected photo to send">
+          <div class="chat-photo__meta">
+            <strong id="chatPhotoName">Photo selected</strong>
+            <span id="chatPhotoSize">Ready to send</span>
+          </div>
+          <button class="chat-photo__remove" id="chatPhotoRemove" type="button" aria-label="Remove the selected photo"><span data-icon="close"></span></button>
+        </div>
+        <form class="chat-input" id="chatForm" method="post" enctype="multipart/form-data" action="{{ url_for('messages.send', conversation_id=active.id) }}" data-conversation="{{ active.id }}">
+          {{ csrf_field() }}
+          <input type="hidden" name="reply_to" id="chatReplyTo" value="">
+          <label class="chat-attach" for="chatImage" title="Add a photo">
+            <span data-icon="camera"></span>
+            <span class="sr-only">Add a photo</span>
+          </label>
+          <input class="sr-only" id="chatImage" type="file" name="image" accept="image/jpeg,image/png,image/webp">
+          <label class="sr-only" for="chatInput">Write a message</label>
+          <textarea id="chatInput" name="body" rows="1" maxlength="2000" placeholder="Write a message…"></textarea>
+          <button class="btn btn--primary" type="submit" aria-label="Send message"><span data-icon="send"></span></button>
+        </form>
+        <p class="chat-hint small muted">Press Enter to send. Add a photo to help the other student check the item. Messages and photos are private.</p>
+      {% endif %}
+    {% else %}
+      <div class="chat-empty-state">
+        <span class="icon-tile" data-icon="message"></span>
+        <h2>No conversation selected</h2>
+        <p>Open a report and send a message. Your conversations appear in the list.</p>
+        <a class="btn btn--primary" href="{{ url_for('public.found') }}">Browse found items</a>
+      </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block scripts %}{% endblock %}

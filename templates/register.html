@@ -1,0 +1,113 @@
+{% extends "base.html" %}
+{% block title %}Create an account — Campus Lost &amp; Found{% endblock %}
+{% block page %}register{% endblock %}
+
+{% block content %}
+<div class="auth">
+  <div class="auth-main">
+    <div class="auth-box auth-box--wide">
+      <span class="eyebrow">Join the platform</span>
+      <h1 style="margin-top:12px">Create your student account</h1>
+      <p class="lead">It takes about two minutes. Your telephone and WhatsApp numbers stay private
+         until you choose to share them in a message.</p>
+
+      <form class="auth-form" method="post" action="{{ url_for('auth.register') }}" enctype="multipart/form-data" novalidate>
+        {{ csrf_field() }}
+
+        <label class="upload upload--round" data-upload>
+          <span class="upload__preview"><span data-icon="camera"></span></span>
+          <span>
+            <strong>Profile picture <span class="muted" style="font-weight:400">(optional)</span></strong>
+            <span>JPG, PNG or WebP, max 5 MB. A clear photo helps other students recognise you.</span>
+          </span>
+          <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="Upload profile picture">
+        </label>
+
+        <div class="field">
+          <label for="fullName">Full name</label>
+          <input class="input" id="fullName" name="full_name" type="text" placeholder="Ama Serwaa Mensah"
+                 autocomplete="name" value="{{ form.get('full_name', '') }}" required>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="regIndex">Index number</label>
+            <input class="input" id="regIndex" name="index_number" type="text" placeholder="UEB/CS/22/0147"
+                   autocomplete="off" value="{{ form.get('index_number', '') }}" required>
+          </div>
+          <div class="field">
+            <label for="programme">Programme</label>
+            <input class="input" id="programme" name="programme" type="text" placeholder="BSc Computer Science"
+                   value="{{ form.get('programme', '') }}" required>
+          </div>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="phone">Telephone number</label>
+            <input class="input" id="phone" name="phone" type="tel" placeholder="+233 24 000 0000"
+                   autocomplete="tel" value="{{ form.get('phone', '') }}" required>
+          </div>
+          <div class="field">
+            <label for="whatsapp">WhatsApp number</label>
+            <input class="input" id="whatsapp" name="whatsapp" type="tel" placeholder="+233 24 000 0000"
+                   autocomplete="tel" value="{{ form.get('whatsapp', '') }}">
+          </div>
+        </div>
+
+        <div class="field">
+          <label for="email">Email <span class="opt">(optional)</span></label>
+          <input class="input" id="email" name="email" type="email" placeholder="you@university.edu.gh"
+                 autocomplete="email" value="{{ form.get('email', '') }}">
+          <span class="field-hint">Only administrators can see this address. It is not shown on your profile.</span>
+        </div>
+
+        <div class="field-row">
+          <div class="field">
+            <label for="regPassword">Password</label>
+            <div class="input-wrap">
+              <span data-icon="shield"></span>
+              <input class="input" id="regPassword" name="password" type="password" placeholder="At least 8 characters"
+                     autocomplete="new-password" minlength="8" required>
+              <button class="input-action" type="button" data-toggle-password="regPassword" aria-label="Show password"><span data-icon="eye"></span></button>
+            </div>
+          </div>
+          <div class="field">
+            <label for="confirmPassword">Confirm password</label>
+            <div class="input-wrap">
+              <span data-icon="shield"></span>
+              <input class="input" id="confirmPassword" name="confirm" type="password" placeholder="Repeat your password"
+                     autocomplete="new-password" minlength="8" required>
+            </div>
+          </div>
+        </div>
+
+        <label class="check" style="align-items:flex-start">
+          <input type="checkbox" name="consent" value="1" required style="margin-top:3px">
+          <span>I confirm that the details above are correct and I agree to the university lost property rules.</span>
+        </label>
+
+        <button class="btn btn--primary btn--block btn--lg" type="submit">Register</button>
+      </form>
+
+      <p class="auth-alt">Already have an account? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+    </div>
+  </div>
+
+  <aside class="auth-side" aria-label="Why join">
+    <img src="{{ url_for('static', filename='img/backpack.jpg') }}" alt="">
+    <span class="side-badge"><span data-icon="shield"></span> Verified student accounts</span>
+    <div>
+      <h2>Every report brings an item closer to home.</h2>
+      <ul>
+        <li><span data-icon="check"></span> Report lost and found items with photos</li>
+        <li><span data-icon="check"></span> Search by container, type, place and date</li>
+        <li><span data-icon="check"></span> Approve ownership claims in private</li>
+        <li><span data-icon="check"></span> Mark items as recovered when they return</li>
+      </ul>
+      <p class="quote">Reports are reviewed by student services. Sensitive documents and medical
+        information are never shown publicly.</p>
+    </div>
+  </aside>
+</div>
+{% endblock %}

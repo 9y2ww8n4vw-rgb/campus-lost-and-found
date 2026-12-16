@@ -1,0 +1,12 @@
+<nav class="admin-nav" aria-label="Administration">
+  <div class="container admin-nav__inner">
+    <span class="admin-nav__brand"><span data-icon="shield"></span> Administration</span>
+    <a href="{{ url_for('admin.dashboard') }}" class="{{ 'is-active' if request.endpoint == 'admin.dashboard' }}">Overview</a>
+    <a href="{{ url_for('admin.reports') }}" class="{{ 'is-active' if request.endpoint in ('admin.reports','public.detail') }}">Reports</a>
+    <a href="{{ url_for('admin.students') }}" class="{{ 'is-active' if request.endpoint == 'admin.students' }}">Students</a>
+    <a href="{{ url_for('admin.categories') }}" class="{{ 'is-active' if request.endpoint in ('admin.categories','admin.category') }}">Containers</a>
+    <a href="{{ url_for('admin.claims') }}" class="{{ 'is-active' if request.endpoint == 'admin.claims' }}">Claims</a>
+    <a href="{{ url_for('admin.abuse') }}" class="{{ 'is-active' if request.endpoint == 'admin.abuse' }}">Moderation</a>
+    <a href="{{ url_for('admin.recovered') }}" class="{{ 'is-active' if request.endpoint == 'admin.recovered' }}">Recovered</a>
+  </div>
+</nav>

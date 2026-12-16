@@ -1,0 +1,151 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar %}
+{% block title %}Profile settings — Campus Lost &amp; Found{% endblock %}
+{% block page %}profile{% endblock %}
+
+{% block content %}
+<section class="page-head page-head--social">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('public.student', student_id=current_user.id) }}">My profile</a>
+      <span data-icon="chevron-right"></span>
+      <span aria-current="page">Profile settings</span>
+    </nav>
+    <h1>Profile settings</h1>
+    <p>Choose how you appear to other students. Your contact details and index number stay private unless you allow them.</p>
+  </div>
+</section>
+
+<div class="container report-layout">
+  <form class="form-card" method="post" enctype="multipart/form-data" novalidate>
+    {{ csrf_field() }}
+    <div class="form-card__head">
+      <h2>Photos</h2>
+      <p>Your profile picture appears in the navigation bar, the feed, posts, comments and messages.</p>
+    </div>
+
+    <div class="upload-row">
+      {{ avatar(current_user, 'xl') }}
+      <label class="upload upload--profile" data-upload style="flex:1">
+        <span class="upload__preview"><span data-icon="camera"></span></span>
+        <span>
+          <strong>Change profile picture</strong>
+          <span>JPG, PNG or WebP, max 5 MB. A square photo works best.</span>
+        </span>
+        <input type="file" name="photo" accept="image/jpeg,image/png,image/webp" aria-label="Upload a new profile picture">
+      </label>
+    </div>
+
+    <div class="field">
+      <span class="field-label">Cover photo</span>
+      <label class="upload upload--cover" data-upload>
+        <span class="upload__preview">
+          {% if current_user.cover_photo %}
+            <img src="{{ url_for('public.media', filename=current_user.cover_photo) }}" alt="">
+          {% else %}
+            <span data-icon="camera"></span>
+          {% endif %}
+        </span>
+        <span>
+          <strong>{{ 'Change cover photo' if current_user.cover_photo else 'Add a cover photo' }}</strong>
+          <span>A wide photo, at least 1200 × 400 pixels. It appears at the top of your profile.</span>
+        </span>
+        <input type="file" name="cover" accept="image/jpeg,image/png,image/webp" aria-label="Upload a cover photo">
+      </label>
+    </div>
+
+    <div class="form-card__head form-card__head--inner">
+      <h2>Profile details</h2>
+      <p>Your name and programme appear on the posts you publish.</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="field">
+        <label for="fullName">Full name</label>
+        <input class="input" id="fullName" name="full_name" type="text" value="{{ current_user.full_name }}" required>
+      </div>
+      <div class="field">
+        <label for="programme">Programme</label>
+        <input class="input" id="programme" name="programme" type="text" value="{{ current_user.programme }}" required>
+      </div>
+      <div class="field">
+        <label for="bio">Short bio <span class="opt">(optional)</span></label>
+        <textarea class="textarea" id="bio" name="bio" maxlength="300" style="min-height:96px" placeholder="A sentence about you, for example your level or hall.">{{ current_user.bio or '' }}</textarea>
+      </div>
+    </div>
+
+    <div class="form-card__head form-card__head--inner">
+      <h2>Contact details</h2>
+      <p>These are never shown unless you turn on the matching option below.</p>
+    </div>
+
+    <div class="form-grid">
+      <div class="field-row">
+        <div class="field">
+          <label for="phone">Telephone number</label>
+          <input class="input" id="phone" name="phone" type="tel" value="{{ current_user.phone }}" required>
+        </div>
+        <div class="field">
+          <label for="whatsapp">WhatsApp number</label>
+          <input class="input" id="whatsapp" name="whatsapp" type="tel" value="{{ current_user.whatsapp or '' }}">
+        </div>
+      </div>
+      <div class="field">
+        <label for="email">Email <span class="opt">(optional, always private)</span></label>
+        <input class="input" id="email" name="email" type="email" value="{{ current_user.email or '' }}">
+      </div>
+    </div>
+
+    <div class="form-card__head form-card__head--inner">
+      <h2>Privacy</h2>
+      <p>Decide what other registered students can see on your profile.</p>
+    </div>
+
+    <div class="toggle-list">
+      <label class="toggle-row">
+        <span><strong>Show my index number</strong><span>Students can see your index number on your profile. Administrators always see it.</span></span>
+        <input type="checkbox" name="show_index" value="1" {{ 'checked' if current_user.show_index }}>
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+      <label class="toggle-row">
+        <span><strong>Show my telephone number</strong><span>Registered students can see your telephone number. Off by default.</span></span>
+        <input type="checkbox" name="show_phone" value="1" {{ 'checked' if current_user.show_phone }}>
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+      <label class="toggle-row">
+        <span><strong>Show my WhatsApp number</strong><span>Registered students can see your WhatsApp number. Off by default.</span></span>
+        <input type="checkbox" name="show_whatsapp" value="1" {{ 'checked' if current_user.show_whatsapp }}>
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+      <label class="toggle-row">
+        <span><strong>Dark mode</strong><span>Use dark colours on this browser. It changes at once and is remembered on this device only.</span></span>
+        <input type="checkbox" data-theme-toggle aria-label="Dark mode">
+        <span class="toggle" aria-hidden="true"></span>
+      </label>
+    </div>
+
+    <p class="form-note"><span data-icon="shield"></span> Passwords and complete bank card numbers are never shown. Sensitive document details stay hidden.</p>
+
+    <div class="form-foot">
+      <button class="btn btn--primary btn--lg btn--block" type="submit">Save changes</button>
+      <a class="btn btn--ghost btn--block" href="{{ url_for('public.student', student_id=current_user.id) }}">Cancel</a>
+    </div>
+  </form>
+
+  <aside class="stack">
+    <div class="side-card">
+      <h3>Your public profile</h3>
+      <p class="small muted" style="margin-top:8px">Other students can see your name, programme, bio, posts and the details you allow here.</p>
+      <a class="btn btn--outline btn--block" style="margin-top:12px" href="{{ url_for('public.student', student_id=current_user.id) }}">View my profile</a>
+    </div>
+    <div class="panel">
+      <h3 style="font-size:.95rem;margin-bottom:12px">Account security</h3>
+      <ul class="info-list">
+        <li><span data-icon="shield"></span><div><strong>Password</strong><span>Change it from your dashboard.</span></div></li>
+        <li><span data-icon="user"></span><div><strong>Index number</strong><span>Contact student services to correct it.</span></div></li>
+        <li><span data-icon="lock"></span><div><strong>Private messages</strong><span>Only conversation participants can read them.</span></div></li>
+      </ul>
+    </div>
+  </aside>
+</div>
+{% endblock %}

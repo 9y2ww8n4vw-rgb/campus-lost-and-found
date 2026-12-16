@@ -1,0 +1,147 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, empty_state, status_badge %}
+{% block title %}My profile — Campus Lost &amp; Found{% endblock %}
+{% block page %}profile{% endblock %}
+
+{% block content %}
+<div class="container">
+  <nav class="breadcrumb" aria-label="Breadcrumb" style="padding-top:24px">
+    <a href="{{ url_for('auth.dashboard') }}">Dashboard</a>
+    <span data-icon="chevron-right"></span>
+    <span aria-current="page">My profile</span>
+  </nav>
+
+  <section class="profile-card" aria-label="Profile summary">
+    <div class="profile-cover"></div>
+    <div class="profile-body">
+      {{ avatar(current_user, 'xl') }}
+      <div class="profile-identity">
+        <h1>{{ current_user.full_name }}</h1>
+        <p>{{ current_user.programme }}</p>
+        <div class="profile-tags">
+          <span class="badge badge--dot">Verified student</span>
+          <span class="badge">Member since {{ current_user.created_at.strftime('%B %Y') }}</span>
+          {% if current_user.is_admin %}<span class="badge badge--found">Administrator</span>{% endif %}
+        </div>
+      </div>
+      <div style="display:flex;gap:10px;flex-wrap:wrap">
+        <a class="btn btn--outline" href="{{ url_for('auth.dashboard') }}"><span data-icon="grid"></span> Dashboard</a>
+        <a class="btn btn--primary" href="{{ url_for('auth.profile_edit') }}"><span data-icon="user"></span> Edit profile</a>
+      </div>
+    </div>
+    <div class="profile-meta">
+      <div><span>Index number</span><strong>{{ current_user.index_number }}</strong></div>
+      <div><span>Telephone</span><strong>{{ current_user.phone }}</strong></div>
+      <div><span>WhatsApp</span><strong>{{ current_user.whatsapp or current_user.phone }}</strong></div>
+    </div>
+  </section>
+
+  {% if current_user.bio %}
+    <div class="panel" style="margin-top:20px"><p>{{ current_user.bio }}</p></div>
+  {% endif %}
+
+  <div class="profile-layout">
+    <aside class="stack">
+      <div class="panel">
+        <div class="panel__head">
+          <h2>Contact details</h2>
+          <a class="btn btn--outline btn--sm" href="{{ url_for('auth.profile_edit') }}">Edit</a>
+        </div>
+        <ul class="info-list">
+          <li><span data-icon="user"></span><div><span>Index number</span><strong>{{ current_user.index_number }}</strong></div></li>
+          <li><span data-icon="phone"></span><div><span>Telephone</span><strong>{{ current_user.phone }}</strong></div></li>
+          <li><span data-icon="whatsapp"></span><div><span>WhatsApp</span><strong>{{ current_user.whatsapp or 'Not set' }}</strong></div></li>
+          <li><span data-icon="mail"></span><div><span>Email</span><strong>{{ current_user.email or 'Not set' }}</strong></div></li>
+          <li><span data-icon="book"></span><div><span>Programme</span><strong>{{ current_user.programme }}</strong></div></li>
+        </ul>
+      </div>
+
+      <div class="side-card">
+        <h3>Profile visibility</h3>
+        <p class="small" style="margin-top:8px;color:#33553f">Your name and reports are visible to registered
+           students. Your telephone, WhatsApp and email are never shown on your public profile.</p>
+        <a class="btn-link" href="{{ url_for('public.about') }}" style="margin-top:14px">Read the privacy rules <span data-icon="arrow-right"></span></a>
+      </div>
+
+      <div class="panel">
+        <div class="panel__head"><h2>Account</h2></div>
+        <div class="quick-actions">
+          <a class="qa" href="{{ url_for('auth.password') }}"><span class="icon-tile" data-icon="shield"></span> Change password <span data-icon="chevron-right"></span></a>
+          <form method="post" action="{{ url_for('auth.logout') }}">{{ csrf_field() }}
+            <button class="qa qa--button" type="submit"><span class="icon-tile" data-icon="logout"></span> Log out <span data-icon="chevron-right"></span></button>
+          </form>
+        </div>
+        <details class="disclosure danger-zone" style="margin-top:16px">
+          <summary>Delete my account</summary>
+          <p class="small muted">This deletes your account, reports and claims. Messages you sent stay in the other student's inbox without your name. This cannot be undone.</p>
+          <form method="post" action="{{ url_for('auth.delete_account') }}" data-confirm="Delete your account and all your reports?">
+            {{ csrf_field() }}
+            <div class="field"><label for="deletePassword">Password</label>
+              <input class="input" id="deletePassword" name="password" type="password" required></div>
+            <button class="btn btn--outline" type="submit" style="margin-top:10px;color:#9f1239;border-color:#fecdd3">Delete account</button>
+          </form>
+        </details>
+      </div>
+    </aside>
+
+    <div>
+      <div class="section-head" style="margin-bottom:18px">
+        <div>
+          <span class="eyebrow">Your reports</span>
+          <h2 style="font-size:1.35rem;margin-top:8px">Items you reported</h2>
+        </div>
+        <a class="btn btn--primary btn--sm" href="{{ url_for('reports.new', kind='lost') }}"><span data-icon="plus"></span> New report</a>
+      </div>
+
+      <div class="tabs" data-tabs role="tablist" aria-label="Your reports">
+        <button class="tab is-active" type="button" role="tab" aria-selected="true" data-tab="lost">Lost <b>{{ lost|length }}</b></button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="found">Found <b>{{ found|length }}</b></button>
+        <button class="tab" type="button" role="tab" aria-selected="false" data-tab="recovered">Recovered <b>{{ recovered|length }}</b></button>
+      </div>
+
+      {% for key, items in [('lost', lost), ('found', found), ('recovered', recovered)] %}
+        <div data-panel="{{ key }}" {% if key != 'lost' %}hidden{% endif %}>
+          {% if items %}
+            <div class="rows">
+              {% for report in items %}
+                <a class="item-row" href="{{ url_for('public.detail', report_id=report.id) }}">
+                  {% if report.image %}
+                    <img src="{{ url_for('public.media', filename=report.image) }}" alt="" loading="lazy">
+                  {% else %}
+                    <span class="item-row__placeholder" data-icon="shield"></span>
+                  {% endif %}
+                  <div class="item-row__body">
+                    <strong>{{ report.title }}</strong>
+                    <span><span data-icon="pin"></span>{{ report.location }} · {{ report.event_date|date_long }}</span>
+                  </div>
+                  {{ status_badge(report) }}
+                </a>
+              {% endfor %}
+            </div>
+          {% else %}
+            {{ empty_state('Nothing here yet', 'Items you report appear in this list.', url_for('reports.new', kind='lost'), 'Report an item', 'plus') }}
+          {% endif %}
+        </div>
+      {% endfor %}
+
+      {% if claims %}
+        <section class="panel" style="margin-top:24px" aria-labelledby="claimsTitle">
+          <div class="panel__head"><h2 id="claimsTitle">Claims on your found items</h2></div>
+          <div class="rows">
+            {% for claim in claims %}
+              <a class="item-row" href="{{ url_for('public.detail', report_id=claim.report.id) }}#claims">
+                <span class="item-row__placeholder" data-icon="shield"></span>
+                <div class="item-row__body">
+                  <strong>{{ claim.report.title }}</strong>
+                  <span>{{ claim.claimant.full_name }} · {{ claim.created_at|relative }}</span>
+                </div>
+                <span class="badge {{ 'badge--found' if claim.status == 'approved' else ('badge--recovered' if claim.status == 'pending' else '') }}">{{ claim.status|capitalize }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,3 @@
+{# One post card, rendered for the student who asks for it #}
+{% from "_social.html" import post_card with context %}
+{{ post_card(report, public_report(report, viewer), comments, saved) }}

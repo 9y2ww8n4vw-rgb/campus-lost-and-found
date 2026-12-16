@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, empty_state %}
+{% block title %}{{ category.name }} — Campus Lost &amp; Found{% endblock %}
+{% block description %}{{ category.description }}{% endblock %}
+{% block page %}containers{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="page-head__row">
+      <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('public.index') }}">Home</a>
+          <span data-icon="chevron-right"></span>
+          <a href="{{ url_for('public.categories') }}">Containers</a>
+          <span data-icon="chevron-right"></span>
+          <span aria-current="page">{{ category.name }}</span>
+        </nav>
+        <div class="container-title">
+          <span class="icon-tile icon-tile--dark" data-icon="{{ category.icon }}"></span>
+          <div>
+            <h1>{{ category.name }}</h1>
+            <p>{{ category.description }}</p>
+          </div>
+        </div>
+      </div>
+      <div class="page-head__actions">
+        <a class="btn btn--outline" href="{{ url_for('reports.new', kind='found') }}">Report found item</a>
+        <a class="btn btn--primary" href="{{ url_for('reports.new', kind='lost') }}"><span data-icon="plus"></span> Report lost item</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="category-summary">
+    <div><strong>{{ container_counts.open }}</strong><span>Open reports</span></div>
+    <div><strong>{{ container_counts.recovered }}</strong><span>Recovered</span></div>
+    <div><strong>{{ container_counts.total }}</strong><span>Total in this container</span></div>
+    <div><strong>{{ category.item_types|length }}</strong><span>Item types</span></div>
+  </div>
+
+  {% if category.is_sensitive %}
+    <div class="alert alert--info privacy-banner">
+      <span data-icon="shield"></span>
+      <p>This container holds personal documents. Other students see the item type only.
+         The reporter and administrators can see the full details.</p>
+    </div>
+  {% endif %}
+
+  <nav class="segmented" aria-label="Report type">
+    <a href="{{ kind_links.all }}" class="{{ 'is-active' if not active_kind }}">All reports</a>
+    <a href="{{ kind_links.lost }}" class="{{ 'is-active' if active_kind == 'lost' }}">Lost <span>{{ kind_counts.lost }}</span></a>
+    <a href="{{ kind_links.found }}" class="{{ 'is-active' if active_kind == 'found' }}">Found <span>{{ kind_counts.found }}</span></a>
+  </nav>
+
+  {% with filter_categories=[] %}{% include "_filters.html" %}{% endwith %}
+</div>
+
+<section class="container results">
+  {% if reports %}
+    <div class="item-grid">
+      {% for report in reports %}
+        {{ item_card(report, public_report(report, current_user), message=report.kind == 'found') }}
+      {% endfor %}
+    </div>
+    {% if total > reports|length %}
+      <p class="results-note small muted">Showing {{ reports|length }} of {{ total }} reports. Use the filters to narrow the list.</p>
+    {% endif %}
+  {% elif total == 0 and not q and not request.args.get('location') %}
+    {{ empty_state(
+      'No items have been reported in this category yet.',
+      'Be the first to report an item. Your report will appear here immediately.',
+      url_for('reports.new', kind='lost'), 'Report an item', category.icon
+    ) }}
+  {% else %}
+    {{ empty_state(
+      'No reports match these filters',
+      'Try another item type, a wider date range or a different location.',
+      url_for('public.category', slug=category.slug), 'Clear filters', 'filter'
+    ) }}
+  {% endif %}
+</section>
+{% endblock %}

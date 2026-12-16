@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_macros.html" import item_card, empty_state %}
+{% block title %}{% if q %}Search: {{ q }} — {% endif %}Campus Lost &amp; Found{% endblock %}
+{% block page %}search{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <nav class="breadcrumb" aria-label="Breadcrumb">
+      <a href="{{ url_for('public.index') }}">Home</a>
+      <span data-icon="chevron-right"></span>
+      <span aria-current="page">Search</span>
+    </nav>
+    <h1>Search all reports</h1>
+    <p>Search by item name, container, item type, location, description or date. The results come
+       only from reports stored in the database.</p>
+  </div>
+</section>
+
+<div class="container">
+  {% include "_filters.html" %}
+
+  {% if q %}
+    <p class="search-summary">
+      <span data-icon="search"></span>
+      {% if total %}
+        {{ total }} result{{ '' if total == 1 else 's' }} for <strong>“{{ q }}”</strong>
+        {% if fuzzy_used %}<span class="badge">Close spelling used</span>{% endif %}
+      {% else %}
+        No results for <strong>“{{ q }}”</strong>
+      {% endif %}
+    </p>
+  {% endif %}
+</div>
+
+<section class="container results">
+  {% if reports %}
+    <div class="item-grid">
+      {% for report in reports %}
+        {{ item_card(report, public_report(report, current_user), message=report.kind == 'found') }}
+      {% endfor %}
+    </div>
+  {% elif q %}
+    {{ empty_state(
+      'No reports match your search yet',
+      'Check the spelling, try a broader word such as “phone” instead of a brand, or clear the filters. If the item is not in the database, report it so other students can see it.',
+      url_for('reports.new', kind='lost'), 'Report an item'
+    ) }}
+  {% else %}
+    {{ empty_state(
+      'Search the whole campus',
+      'Enter an item, a place or a date above. Containers such as Electronics and Keys are always available, even when they have no reports.',
+      url_for('public.categories'), 'Browse containers'
+    ) }}
+  {% endif %}
+</section>
+{% endblock %}

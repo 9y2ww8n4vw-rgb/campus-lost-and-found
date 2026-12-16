@@ -1,0 +1,98 @@
+{% extends "base.html" %}
+{% block title %}Item containers — Campus Lost &amp; Found{% endblock %}
+{% block description %}Browse every lost and found container: electronics, documents, bags, keys, clothing and more.{% endblock %}
+{% block page %}containers{% endblock %}
+
+{% block content %}
+<section class="page-head">
+  <div class="container">
+    <div class="page-head__row">
+      <div>
+        <nav class="breadcrumb" aria-label="Breadcrumb">
+          <a href="{{ url_for('public.index') }}">Home</a>
+          <span data-icon="chevron-right"></span>
+          <span aria-current="page">Containers</span>
+        </nav>
+        <h1>Item containers</h1>
+        <p>Choose the container that matches the item. Each one groups lost and found reports,
+           with filters for type, date, location and status.</p>
+      </div>
+      <div class="page-head__actions">
+        <a class="btn btn--primary" href="{{ url_for('reports.new', kind='lost') }}"><span data-icon="plus"></span> Report an item</a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <form class="container-search" method="get" role="search">
+    <div class="search-bar">
+      <span data-icon="search"></span>
+      <label class="sr-only" for="containerSearch">Search containers</label>
+      <input id="containerSearch" type="search" name="q" value="{{ q }}" placeholder="Search a container or item type, e.g. laptop or NHIS">
+      <button class="btn btn--primary btn--sm" type="submit">Search</button>
+    </div>
+    {% if q %}<a class="btn-link" href="{{ url_for('public.categories') }}">Clear search</a>{% endif %}
+    <span class="result-count">{{ total }} container{{ '' if total == 1 else 's' }}</span>
+  </form>
+</div>
+
+<section class="container results">
+  {% if categories %}
+    <div class="container-grid">
+      {% for category in categories %}
+        {% set count = counts.get(category.id, {}) %}
+        <article class="container-card container-card--large">
+          <div class="container-card__top">
+            <span class="icon-tile" data-icon="{{ category.icon }}"></span>
+            <span class="count-bubble" title="Open reports in this container">{{ count.get('open', 0) }} open</span>
+          </div>
+          <div class="container-card__body">
+            <h2><a href="{{ url_for('public.category', slug=category.slug) }}">{{ category.name }}</a></h2>
+            <p>{{ category.description }}</p>
+            <ul class="type-list">
+              {% for item_type in category.item_types[:4] %}
+                <li>{{ item_type.name }}</li>
+              {% endfor %}
+              {% if category.item_types|length > 4 %}
+                <li class="muted">+ {{ category.item_types|length - 4 }} more</li>
+              {% endif %}
+            </ul>
+          </div>
+          <div class="container-card__foot">
+            <span class="small muted">{{ count.get('total', 0) }} report{{ '' if count.get('total', 0) == 1 else 's' }} in total</span>
+            <a class="btn btn--outline btn--sm" href="{{ url_for('public.category', slug=category.slug) }}">View items <span data-icon="arrow-right"></span></a>
+          </div>
+          {% if category.is_sensitive %}
+            <p class="privacy-note"><span data-icon="shield"></span> Personal details and photos in this container stay private.</p>
+          {% endif %}
+        </article>
+      {% endfor %}
+    </div>
+  {% else %}
+    <div class="empty">
+      <span class="icon-tile" data-icon="search"></span>
+      <h3>No container matches “{{ q }}”</h3>
+      <p>Try a shorter word, or browse every container below.</p>
+      <a class="btn btn--outline" href="{{ url_for('public.categories') }}">Show all containers</a>
+    </div>
+  {% endif %}
+</section>
+
+<section class="section section--soft section--line">
+  <div class="container">
+    <div class="section-head">
+      <div>
+        <span class="eyebrow">How containers work</span>
+        <h2>Ready before the first report</h2>
+        <p>Containers are built in, so the platform works from day one. Their counters show only real reports stored in the database.</p>
+      </div>
+    </div>
+    <div class="steps">
+      <div class="step"><span class="num">01</span><h3>Pick a container</h3><p>Every belonging fits a container, from electronics to keys and other items.</p></div>
+      <div class="step"><span class="num">02</span><h3>Filter the list</h3><p>Switch between lost and found reports, then narrow by type, date, place and status.</p></div>
+      <div class="step"><span class="num">03</span><h3>Contact the student</h3><p>Open a report to message the owner or finder, or to send proof of ownership.</p></div>
+    </div>
+  </div>
+</section>
+{% endblock %}

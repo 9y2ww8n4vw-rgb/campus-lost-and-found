@@ -1,0 +1,77 @@
+{% extends "base.html" %}
+{% block title %}{{ category.name }} — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <nav class="breadcrumb" style="padding-top:20px" aria-label="Breadcrumb">
+    <a href="{{ url_for('admin.categories') }}">Containers</a><span data-icon="chevron-right"></span>
+    <span aria-current="page">{{ category.name }}</span>
+  </nav>
+  <div class="dash-head">
+    <div><span class="eyebrow">Container</span><h1>{{ category.name }}</h1><p>{{ counts.total }} total reports · {{ counts.open }} open · {{ counts.recovered }} recovered</p></div>
+    <a class="btn btn--outline" href="{{ url_for('public.category', slug=category.slug) }}">View public page</a>
+  </div>
+
+  <div class="report-layout">
+    <div class="stack">
+      <form class="form-card" method="post">
+        {{ csrf_field() }}
+        <div class="form-card__head"><h2>Container settings</h2></div>
+        <div class="form-grid">
+          <div class="field"><label for="catName">Name</label><input class="input" id="catName" name="name" value="{{ category.name }}" maxlength="80" required></div>
+          <div class="field"><label for="catIcon">Icon name</label><input class="input" id="catIcon" name="icon" value="{{ category.icon }}" maxlength="30"></div>
+          <div class="field"><label for="catDescription">Description</label><textarea class="textarea" id="catDescription" name="description" maxlength="240">{{ category.description }}</textarea></div>
+          <label class="check"><input type="checkbox" name="is_sensitive" value="1" {{ 'checked' if category.is_sensitive }}> Hide all details and photos from other students</label>
+          <label class="check"><input type="checkbox" name="is_active" value="1" {{ 'checked' if category.is_active }}> Show this container to students</label>
+          <button class="btn btn--primary btn--block" type="submit">Save container</button>
+        </div>
+      </form>
+
+      <section class="panel">
+        <div class="panel__head"><h2>Item types</h2><span class="badge">{{ category.item_types|length }}</span></div>
+        {% if category.item_types %}
+          <div class="table-wrap">
+            <table class="data-table">
+              <thead><tr><th>Item type</th><th>Privacy</th><th>Actions</th></tr></thead>
+              <tbody>
+                {% for item_type in category.item_types %}
+                  <tr>
+                    <td>{{ item_type.name }}<span class="cell-sub">{{ item_type.slug }}</span></td>
+                    <td>{% if item_type.is_sensitive %}<span class="badge badge--recovered">Protected</span>{% else %}<span class="badge">Public</span>{% endif %}</td>
+                    <td class="actions-cell">
+                      <form method="post" action="{{ url_for('admin.type_action', type_id=item_type.id) }}">
+                        {{ csrf_field() }}<input type="hidden" name="action" value="toggle_sensitive">
+                        <button class="btn btn--ghost btn--sm" type="submit">Toggle privacy</button>
+                      </form>
+                      <form method="post" action="{{ url_for('admin.type_action', type_id=item_type.id) }}" data-confirm="Remove this item type?">
+                        {{ csrf_field() }}<input type="hidden" name="action" value="delete">
+                        <button class="btn btn--ghost btn--sm" type="submit" style="color:#9f1239">Remove</button>
+                      </form>
+                    </td>
+                  </tr>
+                {% endfor %}
+              </tbody>
+            </table>
+          </div>
+        {% else %}
+          <p class="small muted">No item types yet. Add the first one below.</p>
+        {% endif %}
+      </section>
+    </div>
+
+    <aside>
+      <form class="form-card" method="post" action="{{ url_for('admin.add_type', category_id=category.id) }}">
+        {{ csrf_field() }}
+        <div class="form-card__head"><h2>Add an item type</h2><p>Students choose an item type inside this container.</p></div>
+        <div class="form-grid">
+          <div class="field"><label for="typeName">Name</label><input class="input" id="typeName" name="name" maxlength="80" placeholder="e.g. Lab goggles" required></div>
+          <label class="check"><input type="checkbox" name="is_sensitive" value="1"> Hide details from other students</label>
+          <button class="btn btn--primary btn--block" type="submit">Add item type</button>
+        </div>
+      </form>
+    </aside>
+  </div>
+</div>
+{% endblock %}

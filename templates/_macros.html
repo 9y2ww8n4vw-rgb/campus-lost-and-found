@@ -1,0 +1,65 @@
+{# Shared presentation helpers #}
+
+{% macro avatar(person, size='', zoom=False) -%}
+  {% if person.photo %}
+    <span class="avatar{% if size %} avatar--{{ size }}{% endif %}"><img src="{{ url_for('public.media', filename=person.photo) }}" alt="{{ person.full_name if zoom else '' }}"{% if zoom %} data-zoom{% endif %}></span>
+  {% else %}
+    <span class="avatar{% if size %} avatar--{{ size }}{% endif %} avatar--{{ ['a','b','c','d','e'][person.id % 5] }}" aria-hidden="true">{{ person.initials }}</span>
+  {% endif %}
+{%- endmacro %}
+
+{% macro item_card(report, view, message=False) -%}
+<article class="item-card">
+  <a class="item-media" href="{{ url_for('public.detail', report_id=report.id) }}" tabindex="-1" aria-hidden="true">
+    {% if view.image %}
+      <img src="{{ url_for('public.media', filename=view.image) }}" alt="{{ view.title }}" loading="lazy" data-zoom>
+    {% else %}
+      <span class="item-media__empty">
+        <span data-icon="shield"></span>
+        <span class="small">Photo kept private</span>
+      </span>
+    {% endif %}
+    <span class="badge {{ 'badge--found' if report.kind == 'found' else 'badge--lost' }}">
+      {{ 'Found' if report.kind == 'found' else 'Lost' }}
+    </span>
+    {% if report.status == 'recovered' %}<span class="badge badge--recovered item-media__status">Recovered</span>{% endif %}
+  </a>
+  <div class="item-body">
+    <span class="item-cat">{{ report.category.name }}{% if report.item_type %} · {{ report.item_type.name }}{% endif %}</span>
+    <h3><a href="{{ url_for('public.detail', report_id=report.id) }}">{{ view.title }}</a></h3>
+    <p class="item-desc">{{ view.description }}</p>
+    <ul class="meta-list">
+      <li><span data-icon="pin"></span><span><strong>{{ 'Last seen:' if report.kind == 'lost' else 'Found at:' }}</strong> {{ view.location }}</span></li>
+      <li><span data-icon="calendar"></span><span>{{ report.event_date|date_long }}</span></li>
+    </ul>
+    <div class="item-foot">
+      <div class="person">
+        {{ avatar(report.student, 'sm') }}
+        <div><strong>{{ report.student.full_name }}</strong><span>{{ report.created_at|relative }}</span></div>
+      </div>
+      <a class="btn btn--outline btn--sm" href="{{ url_for('public.detail', report_id=report.id) }}">
+        {{ 'Message finder' if message and report.kind == 'found' else 'View details' }}
+      </a>
+    </div>
+  </div>
+</article>
+{%- endmacro %}
+
+{% macro empty_state(title, text, href='', label='', icon_name='search') -%}
+<div class="empty">
+  <span class="icon-tile" data-icon="{{ icon_name }}"></span>
+  <h3>{{ title }}</h3>
+  <p>{{ text }}</p>
+  {% if href %}<a class="btn btn--primary" href="{{ href }}">{{ label }}</a>{% endif %}
+</div>
+{%- endmacro %}
+
+{% macro status_badge(report) -%}
+  {% if report.status == 'recovered' %}
+    <span class="badge badge--recovered">Recovered</span>
+  {% elif report.status == 'removed' %}
+    <span class="badge">Removed</span>
+  {% else %}
+    <span class="badge badge--dot">Open</span>
+  {% endif %}
+{%- endmacro %}

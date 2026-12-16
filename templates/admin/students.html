@@ -1,0 +1,60 @@
+{% extends "base.html" %}
+{% block title %}Students — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Accounts</span><h1>Registered students</h1><p>{{ total }} account{{ '' if total == 1 else 's' }}. Suspend an account only after a moderation review.</p></div>
+  </div>
+
+  <form class="admin-search" method="get" role="search">
+    <div class="search-bar">
+      <span data-icon="search"></span>
+      <label class="sr-only" for="studentSearch">Search students</label>
+      <input id="studentSearch" type="search" name="q" value="{{ q }}" placeholder="Name, index number or programme">
+      <button class="btn btn--primary btn--sm" type="submit">Search</button>
+    </div>
+    {% if q %}<a class="btn-link" href="{{ url_for('admin.students') }}">Clear</a>{% endif %}
+  </form>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Student</th><th>Index number</th><th>Programme</th><th>Joined</th><th>Role</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for student in rows %}
+            <tr>
+              <td><a href="{{ url_for('public.student', student_id=student.id) }}">{{ student.full_name }}</a><span class="cell-sub">{{ student.phone }}</span></td>
+              <td>{{ student.index_number }}</td>
+              <td>{{ student.programme }}</td>
+              <td>{{ student.created_at|date_long }}</td>
+              <td>{% if student.is_admin %}<span class="badge badge--found">Administrator</span>{% else %}<span class="badge">Student</span>{% endif %}</td>
+              <td>{% if student.is_suspended %}<span class="badge" style="color:#9f1239">Suspended</span>{% else %}<span class="badge badge--dot">Active</span>{% endif %}</td>
+              <td class="actions-cell">
+                {% if student.id != current_user.id %}
+                  <form method="post" action="{{ url_for('admin.student_action', student_id=student.id) }}">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="action" value="{{ 'restore' if student.is_suspended else 'suspend' }}">
+                    <button class="btn btn--ghost btn--sm" type="submit">{{ 'Restore' if student.is_suspended else 'Suspend' }}</button>
+                  </form>
+                  <form method="post" action="{{ url_for('admin.student_action', student_id=student.id) }}">
+                    {{ csrf_field() }}
+                    <input type="hidden" name="action" value="{{ 'demote' if student.is_admin else 'promote' }}">
+                    <button class="btn btn--ghost btn--sm" type="submit">{{ 'Remove admin' if student.is_admin else 'Make admin' }}</button>
+                  </form>
+                {% else %}
+                  <span class="small muted">You</span>
+                {% endif %}
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><span class="icon-tile" data-icon="users"></span><h3>No students found</h3><p>{{ 'No account matches that search.' if q else 'No student has registered yet. Share the registration page to start.' }}</p><a class="btn btn--outline" href="{{ url_for('admin.students') }}">Show all</a></div>
+  {% endif %}
+</div>
+{% endblock %}

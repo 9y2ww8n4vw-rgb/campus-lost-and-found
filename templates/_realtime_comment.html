@@ -1,0 +1,18 @@
+{# One comment row, rendered for the student who asks for it #}
+{% from "_macros.html" import avatar with context %}
+<div class="comment" data-comment-id="{{ comment.id }}">
+  <a href="{{ url_for('public.student', student_id=comment.student.id) }}" class="comment__avatar">{{ avatar(comment.student, 'sm') }}</a>
+  <div class="comment__bubble">
+    <div class="comment__top">
+      <a href="{{ url_for('public.student', student_id=comment.student.id) }}">{{ comment.student.full_name }}</a>
+      <time>{{ comment.created_at|relative }}</time>
+    </div>
+    <p>{{ comment.body }}</p>
+  </div>
+  {% if current_user and (current_user.id == comment.student_id or current_user.id == comment.report.student_id or current_user.is_admin) %}
+    <form method="post" action="{{ url_for('reports.comment_delete', comment_id=comment.id) }}" class="comment__delete">
+      {{ csrf_field() }}
+      <button type="submit" aria-label="Delete comment"><span data-icon="trash"></span></button>
+    </form>
+  {% endif %}
+</div>

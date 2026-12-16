@@ -1,0 +1,66 @@
+{% extends "base.html" %}
+{% from "_macros.html" import status_badge %}
+{% block title %}Reports — Administration{% endblock %}
+{% block page %}admin{% endblock %}
+
+{% block content %}
+{% include "admin/_nav.html" %}
+<div class="container">
+  <div class="dash-head">
+    <div><span class="eyebrow">Moderation</span><h1>All reports</h1><p>{{ total }} report{{ '' if total == 1 else 's' }} match these filters. Removed listings are hidden from students.</p></div>
+  </div>
+
+  <form class="admin-search admin-search--wide" method="get">
+    <div class="search-bar">
+      <span data-icon="search"></span>
+      <label class="sr-only" for="reportSearch">Search reports</label>
+      <input id="reportSearch" type="search" name="q" value="{{ q }}" placeholder="Item, location, student or report reference">
+      <button class="btn btn--primary btn--sm" type="submit">Search</button>
+    </div>
+    <select class="select" name="kind" aria-label="Report type">
+      <option value="">All types</option>
+      <option value="lost" {{ 'selected' if kind == 'lost' }}>Lost</option>
+      <option value="found" {{ 'selected' if kind == 'found' }}>Found</option>
+    </select>
+    <select class="select" name="status" aria-label="Status">
+      <option value="">All statuses</option>
+      {% for value in statuses %}<option value="{{ value }}" {{ 'selected' if status == value }}>{{ value|capitalize }}</option>{% endfor %}
+    </select>
+    <a class="btn btn--ghost btn--sm" href="{{ url_for('admin.reports') }}">Clear</a>
+  </form>
+
+  {% if rows %}
+    <div class="table-wrap">
+      <table class="data-table">
+        <thead><tr><th>Report</th><th>Container</th><th>Student</th><th>Date</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for report in rows %}
+            <tr>
+              <td><a href="{{ url_for('public.detail', report_id=report.id) }}">{{ report.title }}</a><span class="cell-sub">{{ report.ref }} · {{ report.kind|capitalize }} · {{ report.location }}</span></td>
+              <td>{{ report.category.name }}<span class="cell-sub">{{ report.item_type.name if report.item_type else '' }}</span></td>
+              <td><a href="{{ url_for('public.student', student_id=report.student.id) }}">{{ report.student.full_name }}</a><span class="cell-sub">{{ report.student.index_number }}</span></td>
+              <td>{{ report.event_date|date_long }}<span class="cell-sub">reported {{ report.created_at|relative }}</span></td>
+              <td>{{ status_badge(report) }}{% if report.moderation_note %}<span class="cell-sub">{{ report.moderation_note }}</span>{% endif %}</td>
+              <td class="actions-cell">
+                <a class="btn btn--ghost btn--sm" href="{{ url_for('reports.edit', report_id=report.id) }}">Edit</a>
+                <form method="post" action="{{ url_for('admin.report_action', report_id=report.id) }}" data-confirm="Change the public state of this listing?">
+                  {{ csrf_field() }}
+                  {% if report.status == 'removed' %}
+                    <input type="hidden" name="action" value="restore">
+                    <button class="btn btn--ghost btn--sm" type="submit">Restore</button>
+                  {% else %}
+                    <input type="hidden" name="action" value="remove">
+                    <button class="btn btn--ghost btn--sm" type="submit" style="color:#9f1239">Remove</button>
+                  {% endif %}
+                </form>
+              </td>
+            </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  {% else %}
+    <div class="empty"><span class="icon-tile" data-icon="search"></span><h3>No reports found</h3><p>Try another keyword or clear the filters. A new database has no reports.</p><a class="btn btn--outline" href="{{ url_for('admin.reports') }}">Show all reports</a></div>
+  {% endif %}
+</div>
+{% endblock %}

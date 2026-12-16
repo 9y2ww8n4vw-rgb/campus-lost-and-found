@@ -1,0 +1,197 @@
+{# Social post card used on the feed, profiles, saved items and my reports #}
+{% from "_macros.html" import avatar %}
+{% macro post_card(report, view, comments=[], saved=False) -%}
+{% set owner = current_user and current_user.id == report.student_id %}
+{% set is_lost = report.kind == 'lost' %}
+{% set here = url_for('public.index') if request.endpoint == 'public.post_card_partial' else request.full_path %}
+<article class="post" id="post-{{ report.id }}" data-kind="{{ report.kind }}" data-author="{{ report.student_id }}">
+  <header class="post__head">
+    <a class="post__avatar" href="{{ url_for('public.student', student_id=report.student.id) }}">
+      {{ avatar(report.student) }}
+    </a>
+    <div class="post__who">
+      <a class="post__name" href="{{ url_for('public.student', student_id=report.student.id) }}">{{ report.student.full_name }}</a>
+      <span class="post__time">
+        {{ report.created_at|relative }} · {{ report.category.name }}
+        {% if report.item_type %} · {{ report.item_type.name }}{% endif %}
+      </span>
+    </div>
+    <span class="post__label {{ 'post__label--found' if not is_lost else '' }}">
+      {{ 'Found' if not is_lost else 'Lost' }}
+    </span>
+    {% if report.status == 'recovered' %}
+      <span class="badge badge--recovered">Recovered</span>
+    {% endif %}
+    <details class="post__menu">
+      <summary aria-label="Post options"><span data-icon="more"></span></summary>
+      <div class="post__menu-panel">
+        <a href="{{ url_for('public.detail', report_id=report.id) }}"><span data-icon="arrow-right"></span> View details</a>
+        <form method="post" action="{{ url_for('reports.save', report_id=report.id) }}">
+          {{ csrf_field() }}<input type="hidden" name="next" value="{{ here }}">
+          <button type="submit"><span data-icon="bookmark"></span> {{ 'Remove from saved' if saved else 'Save post' }}</button>
+        </form>
+        <button type="button" data-share="{{ url_for('public.detail', report_id=report.id, _external=True) }}">
+          <span data-icon="share"></span> Copy link
+        </button>
+        {% if owner %}
+          <a href="{{ url_for('reports.edit', report_id=report.id) }}"><span data-icon="edit"></span> Edit post</a>
+          <form method="post" action="{{ url_for('reports.delete', report_id=report.id) }}" data-confirm="Delete this post permanently?">
+            {{ csrf_field() }}
+            <button type="submit" class="danger"><span data-icon="trash"></span> Delete post</button>
+          </form>
+        {% elif current_user %}
+          <a href="{{ url_for('public.detail', report_id=report.id) }}#moderation"><span data-icon="shield"></span> Report post</a>
+          <form method="post" action="{{ url_for('reports.block', student_id=report.student.id) }}">
+            {{ csrf_field() }}<input type="hidden" name="action" value="block">
+            <button type="submit"><span data-icon="close"></span> Block {{ report.student.first_name }}</button>
+          </form>
+        {% endif %}
+      </div>
+    </details>
+  </header>
+
+  <div class="post__body">
+    <h3><a href="{{ url_for('public.detail', report_id=report.id) }}">{{ view.title }}</a></h3>
+    {% set desc = view.description or '' %}
+    {% if desc|length > 180 %}
+      <p class="post__desc">{{ desc[:180].rsplit(' ', 1)[0] }}…</p>
+      <a class="post__more" href="{{ url_for('public.detail', report_id=report.id) }}">See more</a>
+    {% elif desc %}
+      <p class="post__desc">{{ desc }}</p>
+    {% endif %}
+
+    {% if view.image %}
+      <a class="post__media" href="{{ url_for('public.detail', report_id=report.id) }}">
+        <img src="{{ url_for('public.media', filename=view.image) }}" alt="{{ view.title }}" loading="lazy" data-zoom>
+      </a>
+    {% else %}
+      <div class="post__media post__media--private">
+        <span data-icon="shield"></span>
+        <strong>Photo kept private</strong>
+        <span class="small">This post contains a personal document.</span>
+      </div>
+    {% endif %}
+
+    <ul class="post__meta">
+      <li><span data-icon="pin"></span> {{ view.location }}</li>
+      <li><span data-icon="calendar"></span> {{ report.event_date|date_long }}</li>
+      <li><span data-icon="tag"></span> {{ report.category.name }}</li>
+    </ul>
+  </div>
+
+  <div class="post__actions">
+    {% if owner %}
+      <a class="post-action" href="{{ url_for('public.detail', report_id=report.id) }}">
+        <span data-icon="arrow-right"></span><span>View details</span>
+      </a>
+    {% elif current_user %}
+      <form method="post" action="{{ url_for('messages.start', report_id=report.id) }}">
+        {{ csrf_field() }}
+        <button class="post-action" type="submit">
+          <span data-icon="message"></span><span>Message {{ 'owner' if is_lost else 'finder' }}</span>
+        </button>
+      </form>
+      <a class="post-action" href="{{ url_for('public.detail', report_id=report.id) }}">
+        <span data-icon="arrow-right"></span><span>View details</span>
+      </a>
+    {% else %}
+      <a class="post-action" href="{{ url_for('auth.login', next=request.path) }}">
+        <span data-icon="message"></span><span>Log in to message</span>
+      </a>
+      <a class="post-action" href="{{ url_for('public.detail', report_id=report.id) }}">
+        <span data-icon="arrow-right"></span><span>View details</span>
+      </a>
+    {% endif %}
+
+    {% if current_user %}
+      <form method="post" action="{{ url_for('reports.save', report_id=report.id) }}">
+        {{ csrf_field() }}<input type="hidden" name="next" value="{{ here }}">
+        <button class="post-action {{ 'is-on' if saved }}" type="submit">
+          <span data-icon="bookmark"></span><span>{{ 'Saved' if saved else 'Save' }}</span>
+        </button>
+      </form>
+    {% endif %}
+    <button class="post-action" type="button" data-share="{{ url_for('public.detail', report_id=report.id, _external=True) }}">
+      <span data-icon="share"></span><span>Share</span>
+    </button>
+    <a class="post-action" href="{{ url_for('public.detail', report_id=report.id) }}#moderation">
+      <span data-icon="shield"></span><span>Report</span>
+    </a>
+  </div>
+
+  <section class="post__comments" id="comments-{{ report.id }}">
+    {% if comments %}
+      {% for comment in comments[-2:] %}
+        <div class="comment" data-comment-id="{{ comment.id }}">
+          <a href="{{ url_for('public.student', student_id=comment.student.id) }}" class="comment__avatar">{{ avatar(comment.student, 'sm') }}</a>
+          <div class="comment__bubble">
+            <div class="comment__top">
+              <a href="{{ url_for('public.student', student_id=comment.student.id) }}">{{ comment.student.full_name }}</a>
+              <time>{{ comment.created_at|relative }}</time>
+            </div>
+            <p>{{ comment.body }}</p>
+          </div>
+          {% if current_user and (current_user.id == comment.student_id or current_user.id == report.student_id or current_user.is_admin) %}
+            <form method="post" action="{{ url_for('reports.comment_delete', comment_id=comment.id) }}" class="comment__delete">
+              {{ csrf_field() }}
+              <button type="submit" aria-label="Delete comment"><span data-icon="trash"></span></button>
+            </form>
+          {% endif %}
+        </div>
+      {% endfor %}
+      {% if comments|length > 2 %}
+        <a class="post__all-comments" href="{{ url_for('public.detail', report_id=report.id) }}#comments">
+          View all {{ comments|length }} comments
+        </a>
+      {% endif %}
+    {% endif %}
+
+    {% if view.sensitive_hidden %}
+      <p class="small muted post__comments-closed"><span data-icon="shield"></span> Comments are closed on protected reports.</p>
+    {% elif current_user %}
+      <form class="comment-form" method="post" action="{{ url_for('reports.comment', report_id=report.id) }}">
+        {{ csrf_field() }}
+        {{ avatar(current_user, 'sm') }}
+        <label class="sr-only" for="comment-{{ report.id }}">Write a comment</label>
+        <input id="comment-{{ report.id }}" name="body" type="text" maxlength="1000" placeholder="Write a comment…" required>
+        <button class="comment-form__send" type="submit" aria-label="Post comment"><span data-icon="send"></span></button>
+      </form>
+    {% else %}
+      <a class="post__login-comment" href="{{ url_for('auth.login', next=request.path) }}">Log in to comment</a>
+    {% endif %}
+  </section>
+</article>
+{%- endmacro %}
+
+{% macro mini_report(report, view) -%}
+<a class="mini-report" href="{{ url_for('public.detail', report_id=report.id) }}">
+  {% if view.image %}
+    <img src="{{ url_for('public.media', filename=view.image) }}" alt="" loading="lazy">
+  {% else %}
+    <span class="mini-report__placeholder" data-icon="shield"></span>
+  {% endif %}
+  <span class="mini-report__body">
+    <strong>{{ view.title }}</strong>
+    <span>{{ view.location }} · {{ report.created_at|relative }}</span>
+  </span>
+</a>
+{%- endmacro %}
+
+{% macro side_nav(unread) -%}
+<nav class="side-nav" aria-label="Your shortcuts">
+  <a href="{{ url_for('public.index') }}" class="{{ 'is-active' if request.endpoint == 'public.index' }}"><span class="side-nav__icon" data-icon="home"></span> Home</a>
+  <a href="{{ url_for('public.lost') }}" class="{{ 'is-active' if request.endpoint == 'public.lost' }}"><span class="side-nav__icon" data-icon="search"></span> Lost items</a>
+  <a href="{{ url_for('public.found') }}" class="{{ 'is-active' if request.endpoint == 'public.found' }}"><span class="side-nav__icon" data-icon="check"></span> Found items</a>
+  <a href="{{ url_for('public.categories') }}" class="{{ 'is-active' if request.endpoint in ('public.categories','public.category') }}"><span class="side-nav__icon" data-icon="grid"></span> Item categories</a>
+  <a href="{{ url_for('messages.inbox') }}" class="{{ 'is-active' if request.endpoint and request.endpoint.startswith('messages.') }}"><span class="side-nav__icon" data-icon="message"></span> Messages
+    {% if current_user and unread and unread.messages %}<span class="count-pill">{{ unread.messages }}</span>{% endif %}
+  </a>
+  <a href="{{ url_for('messages.notifications') }}"><span class="side-nav__icon" data-icon="bell"></span> Notifications
+    {% if current_user and unread and unread.notifications %}<span class="count-pill">{{ unread.notifications }}</span>{% endif %}
+  </a>
+  {% if current_user %}
+    <a href="{{ url_for('reports.saved') }}" class="{{ 'is-active' if request.endpoint == 'reports.saved' }}"><span class="side-nav__icon" data-icon="bookmark"></span> Saved items</a>
+    <a href="{{ url_for('reports.my_reports') }}" class="{{ 'is-active' if request.endpoint == 'reports.my_reports' }}"><span class="side-nav__icon" data-icon="file"></span> My reports</a>
+  {% endif %}
+</nav>
+{%- endmacro %}

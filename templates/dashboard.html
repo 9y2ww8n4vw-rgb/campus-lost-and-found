@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% from "_macros.html" import avatar, empty_state, status_badge %}
+{% block title %}Dashboard — Campus Lost &amp; Found{% endblock %}
+{% block page %}dashboard{% endblock %}
+
+{% block content %}
+<div class="container">
+  <div class="dash-head">
+    <div>
+      <span class="eyebrow">Student dashboard</span>
+      <h1>Welcome back, {{ current_user.first_name }}</h1>
+      <p>{{ unread.messages }} unread message{{ '' if unread.messages == 1 else 's' }} ·
+         {{ pending_claims }} claim{{ '' if pending_claims == 1 else 's' }} waiting for your review</p>
+    </div>
+    <div class="dash-user">
+      <a class="btn btn--outline" href="{{ url_for('auth.profile') }}"><span data-icon="user"></span> My profile</a>
+      <a class="btn btn--primary" href="{{ url_for('reports.new', kind='lost') }}"><span data-icon="plus"></span> New report</a>
+      {{ avatar(current_user, 'lg') }}
+    </div>
+  </div>
+
+  <section class="stat-grid" aria-label="Your activity summary">
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <span class="label">Lost items reported</span>
+        <span class="icon-tile" data-icon="search"></span>
+      </div>
+      <strong>{{ lost }}</strong>
+      <p>Open and recovered reports</p>
+    </div>
+    <div class="stat-card">
+      <div class="stat-card__top">
+        <span class="label">Found items reported</span>
+        <span class="icon-tile" data-icon="check"></span>
+      </div>
+      <strong>{{ found }}</strong>
+      <p>Items you are keeping safe</p>
+    </div>
+    <div class="stat-card stat-card--accent">
+      <div class="stat-card__top">
+        <span class="label">Recovered items</span>
+        <span class="icon-tile" data-icon="shield"></span>
+      </div>
+      <strong>{{ recovered }}</strong>
+      <p>Closed after a safe return</p>
+    </div>
+  </section>
+
+  {% if current_user.is_admin %}
+    <div class="alert alert--info" style="margin-top:20px">
+      <span data-icon="shield"></span>
+      <p>You are an administrator. <a href="{{ url_for('admin.dashboard') }}">Open the administrator dashboard</a>.</p>
+    </div>
+  {% endif %}
+
+  <div class="dash-grid">
+    <div class="stack">
+      <section class="panel" aria-labelledby="latestTitle">
+        <div class="panel__head">
+          <h2 id="latestTitle">Your latest reports</h2>
+          <a class="btn-link" href="{{ url_for('auth.profile') }}">All reports <span data-icon="arrow-right"></span></a>
+        </div>
+        {% if recent %}
+          <div class="rows">
+            {% for report in recent %}
+              <a class="item-row" href="{{ url_for('public.detail', report_id=report.id) }}">
+                {% if report.image %}
+                  <img src="{{ url_for('public.media', filename=report.image) }}" alt="" loading="lazy">
+                {% else %}
+                  <span class="item-row__placeholder" data-icon="shield"></span>
+                {% endif %}
+                <div class="item-row__body">
+                  <strong>{{ report.title }}</strong>
+                  <span><span data-icon="pin"></span>{{ report.location }} · {{ report.event_date|date_long }}</span>
+                </div>
+                {{ status_badge(report) }}
+              </a>
+            {% endfor %}
+          </div>
+        {% else %}
+          {{ empty_state('You have no reports yet', 'Report a lost or found item to start your history.', url_for('reports.new', kind='lost'), 'Report an item', 'plus') }}
+        {% endif %}
+      </section>
+
+      <section class="panel" aria-labelledby="matchTitle">
+        <div class="panel__head">
+          <h2 id="matchTitle">Possible matches</h2>
+          <span class="badge badge--dot">Human check required</span>
+        </div>
+        {% if matches %}
+          <div class="rows">
+            {% for match in matches %}
+              <a class="item-row" href="{{ url_for('public.detail', report_id=match.report.id) }}">
+                {% if match.report.image %}
+                  <img src="{{ url_for('public.media', filename=match.report.image) }}" alt="" loading="lazy">
+                {% else %}
+                  <span class="item-row__placeholder" data-icon="shield"></span>
+                {% endif %}
+                <div class="item-row__body">
+                  <strong>{{ match.report.title }}</strong>
+                  <span><span data-icon="pin"></span>{{ match.report.location }} · {{ match.report.event_date|date_long }}</span>
+                </div>
+                <span class="badge badge--found">{{ match.score }}% match</span>
+              </a>
+            {% endfor %}
+          </div>
+          <p class="small muted" style="margin-top:12px">A match is a suggestion. Confirm ownership before you hand over an item.</p>
+        {% else %}
+          <p class="small muted">No potential matches right now. The system checks again when a new report is added in the same container.</p>
+        {% endif %}
+      </section>
+
+      {% if my_claims %}
+        <section class="panel" aria-labelledby="claimsTitle">
+          <div class="panel__head"><h2 id="claimsTitle">Your ownership claims</h2></div>
+          <div class="rows">
+            {% for claim in my_claims %}
+              <a class="item-row" href="{{ url_for('public.detail', report_id=claim.report.id) }}">
+                <span class="item-row__placeholder" data-icon="shield"></span>
+                <div class="item-row__body">
+                  <strong>{{ claim.report.title }}</strong>
+                  <span>Sent {{ claim.created_at|relative }} to {{ claim.report.student.first_name }}</span>
+                </div>
+                <span class="badge {{ 'badge--found' if claim.status == 'approved' else ('badge--recovered' if claim.status == 'pending' else '') }}">{{ claim.status|capitalize }}</span>
+              </a>
+            {% endfor %}
+          </div>
+        </section>
+      {% endif %}
+    </div>
+
+    <div class="stack">
+      <section class="panel" aria-labelledby="quickTitle">
+        <div class="panel__head"><h2 id="quickTitle">Quick actions</h2></div>
+        <div class="quick-actions">
+          <a class="qa" href="{{ url_for('reports.new', kind='lost') }}"><span class="icon-tile" data-icon="plus"></span> Report a lost item <span data-icon="chevron-right"></span></a>
+          <a class="qa" href="{{ url_for('reports.new', kind='found') }}"><span class="icon-tile" data-icon="check"></span> Report a found item <span data-icon="chevron-right"></span></a>
+          <a class="qa" href="{{ url_for('public.found') }}"><span class="icon-tile" data-icon="search"></span> Browse found items <span data-icon="chevron-right"></span></a>
+          <a class="qa" href="{{ url_for('messages.notifications') }}"><span class="icon-tile" data-icon="bell"></span> Notifications {% if unread.notifications %}<span class="count-pill">{{ unread.notifications }}</span>{% endif %} <span data-icon="chevron-right"></span></a>
+          <a class="qa" href="{{ url_for('auth.profile_edit') }}"><span class="icon-tile" data-icon="user"></span> Edit my profile <span data-icon="chevron-right"></span></a>
+        </div>
+      </section>
+
+      <section class="panel" aria-labelledby="msgTitle">
+        <div class="panel__head">
+          <h2 id="msgTitle">Recent messages</h2>
+          <a class="btn-link" href="{{ url_for('messages.inbox') }}">Inbox <span data-icon="arrow-right"></span></a>
+        </div>
+        {% if conversations %}
+          <ul class="mini-msg">
+            {% for row in conversations %}
+              <li>
+                <a href="{{ url_for('messages.conversation', conversation_id=row.conversation.id) }}" class="person" style="flex:1;min-width:0">
+                  {{ avatar(row.other, 'sm') }}
+                  <div style="min-width:0">
+                    <strong>{{ row.other.full_name }}</strong>
+                    <span>{% if row.last %}{{ row.last.body if row.last.body else 'Photo' }}{% else %}Start the conversation{% endif %}</span>
+                  </div>
+                </a>
+                <time>{{ row.last.created_at|relative if row.last else '' }}</time>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted">No conversations yet. Open a report and send a message to start one.</p>
+        {% endif %}
+      </section>
+
+      <section class="panel" aria-labelledby="notifTitle">
+        <div class="panel__head">
+          <h2 id="notifTitle">Activity</h2>
+          <a class="btn-link" href="{{ url_for('messages.notifications') }}">View all <span data-icon="arrow-right"></span></a>
+        </div>
+        {% if notifications %}
+          <ul class="activity">
+            {% for item in notifications %}
+              <li>
+                <span class="icon-tile" data-icon="{{ 'message' if item.kind == 'message' else ('shield' if item.kind == 'claim' else 'sparkle') }}"></span>
+                <div><strong>{{ item.title }}</strong><span>{{ item.body }}</span></div>
+                <time>{{ item.created_at|relative }}</time>
+              </li>
+            {% endfor %}
+          </ul>
+        {% else %}
+          <p class="small muted">No new activity. Matches, claims and messages appear here.</p>
+        {% endif %}
+      </section>
+    </div>
+  </div>
+</div>
+{% endblock %}
